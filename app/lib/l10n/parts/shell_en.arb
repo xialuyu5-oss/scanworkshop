@@ -1,0 +1,22 @@
+{
+  "shellNavDocuments": "Documents",
+  "shellNavTools": "Tools",
+  "shellNavSettings": "Settings",
+  "shellNewScan": "New scan",
+  "shellAllDocuments": "All documents",
+  "shellFoldersHeading": "Folders",
+  "shellNewFolder": "New folder",
+  "shellFolderNameHint": "Folder name",
+  "shellRenameFolder": "Rename folder",
+  "shellDeleteFolder": "Delete folder",
+  "shellDeleteFolderConfirm": "Deleting \"{name}\" keeps its documents in All documents.",
+  "shellScanCamera": "Scan with camera",
+  "shellImportImages": "Import images",
+  "shellImportPdf": "Import PDF",
+  "shellImportingTitle": "Importing",
+  "shellImportingProgress": "Processing {completed}/{total}: {name}",
+  "shellImportFailedFiles": "Could not import: {files}",
+  "shellImportFailedImages": "Could not import: {files}. Supported formats: {formats} (HEIC/HEIF is not supported yet).",
+  "shellImportFailedHeic": "Could not import: {files}. HEIC/HEIF is not supported yet; convert to {formats} first.",
+  "shellDefaultDocTitlePrefix": "Scan"
+}

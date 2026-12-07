@@ -1,0 +1,63 @@
+{
+  "fileKey": "CExh76OvpXc5ZczyHg3dzD",
+  "fileUrl": "https://www.figma.com/design/CExh76OvpXc5ZczyHg3dzD",
+  "pages": {
+    "Cover": "0:1",
+    "Components": "2:104",
+    "Mobile": "2:105",
+    "Tablet · Desktop": "2:106"
+  },
+  "collections": {
+    "Primitives": "VariableCollectionId:2:2",
+    "Color": "VariableCollectionId:2:46",
+    "Size": "VariableCollectionId:2:71"
+  },
+  "colorModes": {
+    "Light": "2:1",
+    "Dark": "2:2"
+  },
+  "completedSteps": [
+    "foundations",
+    "icons",
+    "components",
+    "mobile-screens",
+    "desktop-screens",
+    "cover"
+  ],
+  "componentsPage": {
+    "Icons": "5:2",
+    "Button": "5:224",
+    "IconButton": "5:235",
+    "Chip": "5:241",
+    "Switch": "5:247",
+    "SearchField": "5:249",
+    "Badge/Pro": "5:254",
+    "PrivacyPill": "5:257",
+    "PaperMock": "5:338",
+    "DocListItem": "7:7",
+    "DocCard": "7:30",
+    "BottomNav": "7:75",
+    "NavBar": "7:77",
+    "FilterThumb": "7:120",
+    "SettingRow": "7:141",
+    "ToolTile": "7:143",
+    "PageThumb": "7:186",
+    "SidebarItem": "7:198"
+  },
+  "screens": {
+    "01 文档库": "8:3",
+    "02 空状态": "8:285",
+    "03 拍摄": "8:333",
+    "04 裁剪": "8:399",
+    "05 预览与滤镜": "10:274",
+    "06 文档详情": "10:454",
+    "07 识别文字": "10:663",
+    "08 导出": "10:706",
+    "09 工具": "10:777",
+    "10 设置": "10:850",
+    "11 专业版（规划稿）": "10:955",
+    "D1 桌面 · 文档库": "11:3",
+    "D2 桌面 · 文档编辑": "11:533"
+  },
+  "cover": "12:2"
+}

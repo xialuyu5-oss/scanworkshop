@@ -1,0 +1,109 @@
+{
+  "captureTitle": "拍摄文档",
+  "captureHintPoint": "对准纸张或文档",
+  "captureHintHoldStill": "保持稳定，即将自动拍摄",
+  "captureHintCapturing": "正在拍摄…",
+  "captureFlashOff": "闪光灯关闭",
+  "captureFlashAuto": "自动闪光灯",
+  "captureFlashTorch": "常亮补光",
+  "captureModeAuto": "自动拍摄",
+  "captureModeManual": "手动拍摄",
+  "captureModeTooltip": "切换自动或手动拍摄",
+  "captureShutterTooltip": "拍摄一页",
+  "captureDoneCount": "完成 ({count})",
+  "@captureDoneCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "captureLastPageTooltip": "查看已拍摄的 {count} 页",
+  "@captureLastPageTooltip": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "capturePermissionTitle": "需要相机权限",
+  "capturePermissionBody": "请在系统设置中允许访问相机，以便拍摄文档。",
+  "captureNoCameraTitle": "未检测到可用相机",
+  "captureNoCameraBody": "当前设备没有可用的相机。",
+  "captureCameraInUseTitle": "相机正被其他应用占用",
+  "captureCameraInUseBody": "请关闭正在使用相机的应用后重试。",
+  "captureCameraErrorTitle": "无法启动相机",
+  "captureCameraErrorBody": "相机初始化失败，请重试。",
+  "captureCaptureFailed": "拍摄失败，请重试",
+  "captureImportingTitle": "正在识别页面边界",
+  "captureImportingProgress": "第 {current} / {total} 页",
+  "@captureImportingProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "captureReviewTitle": "预览与调整",
+  "capturePageCounter": "{current} / {total}",
+  "@capturePageCounter": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "captureActionCrop": "裁切",
+  "captureActionRotate": "旋转",
+  "captureActionDelete": "删除",
+  "captureActionRetake": "重拍",
+  "captureActionAdjust": "调节",
+  "captureApplyAll": "应用到全部页面",
+  "captureApplyAllDone": "已应用到全部 {count} 页",
+  "@captureApplyAllDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "captureFilterOriginal": "原图",
+  "captureFilterEnhance": "增强",
+  "captureFilterLighten": "提亮",
+  "captureFilterGrayscale": "灰度",
+  "captureFilterBlackWhite": "黑白",
+  "captureBrightness": "亮度",
+  "captureContrast": "对比度",
+  "captureResetAdjust": "重置",
+  "captureDiscardTitle": "放弃未保存的页面？",
+  "captureDiscardBody": "返回将丢弃当前拍摄或修改的内容。",
+  "captureDiscardConfirm": "放弃",
+  "captureKeepEditing": "继续编辑",
+  "capturePreviousPage": "上一页",
+  "captureNextPage": "下一页",
+  "captureCropTitle": "裁切页面",
+  "captureCropAuto": "自动识别",
+  "captureCropWhole": "整页",
+  "captureCropCornerTl": "左上角",
+  "captureCropCornerTr": "右上角",
+  "captureCropCornerBr": "右下角",
+  "captureCropCornerBl": "左下角",
+  "captureCropEdgeTop": "上边缘",
+  "captureCropEdgeRight": "右边缘",
+  "captureCropEdgeBottom": "下边缘",
+  "captureCropEdgeLeft": "左边缘",
+  "captureCropNoDocument": "未找到明确边界，保持当前选区",
+  "captureRatioAuto": "自动宽高比",
+  "captureRatioA4Portrait": "A4 · 纵向",
+  "captureRatioA4Landscape": "A4 · 横向",
+  "captureRatioLetterPortrait": "美式信纸 · 纵向",
+  "captureRatioLetterLandscape": "美式信纸 · 横向",
+  "captureRatioId1Portrait": "ID-1 · 纵向",
+  "captureRatioId1Landscape": "ID-1 · 横向"
+}

@@ -1,0 +1,43 @@
+{
+  "shellNavDocuments": "文档",
+  "shellNavTools": "工具",
+  "shellNavSettings": "设置",
+  "shellNewScan": "新建扫描",
+  "shellAllDocuments": "全部文档",
+  "shellFoldersHeading": "文件夹",
+  "shellNewFolder": "新建文件夹",
+  "shellFolderNameHint": "文件夹名称",
+  "shellRenameFolder": "重命名文件夹",
+  "shellDeleteFolder": "删除文件夹",
+  "shellDeleteFolderConfirm": "删除文件夹“{name}”后，里面的文档会保留在“全部文档”中。",
+  "@shellDeleteFolderConfirm": {"placeholders": {"name": {"type": "String"}}},
+  "shellScanCamera": "拍照扫描",
+  "shellImportImages": "导入图片",
+  "shellImportPdf": "导入 PDF",
+  "shellImportingTitle": "正在导入",
+  "shellImportingProgress": "正在处理 {completed}/{total}：{name}",
+  "@shellImportingProgress": {
+    "placeholders": {
+      "completed": {"type": "int"},
+      "total": {"type": "int"},
+      "name": {"type": "String"}
+    }
+  },
+  "shellImportFailedFiles": "以下文件未能导入：{files}",
+  "@shellImportFailedFiles": {"placeholders": {"files": {"type": "String"}}},
+  "shellImportFailedImages": "以下文件未能导入：{files}。当前支持 {formats}（暂不支持 HEIC/HEIF）。",
+  "@shellImportFailedImages": {
+    "placeholders": {
+      "files": {"type": "String"},
+      "formats": {"type": "String"}
+    }
+  },
+  "shellImportFailedHeic": "以下文件未能导入：{files}。暂不支持 HEIC/HEIF 格式，请先转为 {formats} 后再导入。",
+  "@shellImportFailedHeic": {
+    "placeholders": {
+      "files": {"type": "String"},
+      "formats": {"type": "String"}
+    }
+  },
+  "shellDefaultDocTitlePrefix": "扫描"
+}

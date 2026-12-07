@@ -1,0 +1,18 @@
+{
+  "appName": "ScanWorkshop",
+  "commonOk": "OK",
+  "commonCancel": "Cancel",
+  "commonDelete": "Delete",
+  "commonSave": "Save",
+  "commonDone": "Done",
+  "commonRetry": "Try again",
+  "commonClose": "Close",
+  "commonShare": "Share",
+  "commonRename": "Rename",
+  "commonMore": "More",
+  "commonNext": "Next",
+  "commonBack": "Back",
+  "commonErrorGeneric": "That did not complete. Please try again.",
+  "commonLocalOnly": "Processed on this device only",
+  "commonPageCount": "{count, plural, =1{1 page} other{{count} pages}}"
+}

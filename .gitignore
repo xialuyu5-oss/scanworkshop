@@ -1,0 +1,45 @@
+# Rust
+target/
+target-*/
+**/*.rs.bk
+
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+build/
+*.iml
+.idea/
+.vscode/
+app/android/.gradle/
+app/android/local.properties
+app/android/key.properties
+app/android/app/release/
+app/ios/Pods/
+app/ios/.symlinks/
+app/ios/Flutter/Flutter.framework
+app/ios/Flutter/Flutter.podspec
+app/macos/Pods/
+app/macos/Flutter/ephemeral/
+app/linux/flutter/ephemeral/
+app/windows/flutter/ephemeral/
+
+# OCR models are fetched by tools/fetch_models.py (pinned by SHA-256), never committed
+core/models/
+app/assets/models/**/*.onnx
+app/assets/models/**/inference.yml
+
+# Signing material must never be committed
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+*.pem
+
+# OS / editors / agents
+.DS_Store
+Thumbs.db
+*.log
+.agent-logs/
+.codex_tmp/

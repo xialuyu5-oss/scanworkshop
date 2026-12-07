@@ -1,0 +1,19 @@
+{
+  "ocrTitle": "文字認識",
+  "ocrPageLabel": "{number} ページ",
+  "ocrRecognising": "{total} ページ中 {current} ページを認識中",
+  "ocrRecogniseAgain": "再認識",
+  "ocrCopyPage": "このページをコピー",
+  "ocrCopyAll": "すべてコピー",
+  "ocrCopiedPage": "ページの文字をコピーしました",
+  "ocrCopiedAll": "すべての文字をコピーしました",
+  "ocrExportTxt": "TXT を書き出す",
+  "ocrEmptyPage": "このページではまだ文字が認識されていません",
+  "ocrNoModelsTitle": "このビルドには認識モデルがありません",
+  "ocrNoModelsBody": "このビルドには文字認識モデルが含まれていないため、文字を認識できません。",
+  "ocrFailed": "文字認識を完了できませんでした。もう一度お試しください。",
+  "ocrToolTitle": "画像を文字に変換",
+  "ocrToolDesc": "画像を撮影または読み込んで文字を認識します",
+  "ocrToolUseCamera": "写真を撮る",
+  "ocrToolPickImages": "画像を選択"
+}

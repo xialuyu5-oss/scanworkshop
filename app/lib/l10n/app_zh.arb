@@ -1,0 +1,443 @@
+{
+  "@@locale": "zh",
+  "appName": "扫描工坊",
+  "captureActionAdjust": "调节",
+  "captureActionCrop": "裁切",
+  "captureActionDelete": "删除",
+  "captureActionRetake": "重拍",
+  "captureActionRotate": "旋转",
+  "captureApplyAll": "应用到全部页面",
+  "captureApplyAllDone": "已应用到全部 {count} 页",
+  "@captureApplyAllDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "captureBrightness": "亮度",
+  "captureCameraErrorBody": "相机初始化失败，请重试。",
+  "captureCameraErrorTitle": "无法启动相机",
+  "captureCameraInUseBody": "请关闭正在使用相机的应用后重试。",
+  "captureCameraInUseTitle": "相机正被其他应用占用",
+  "captureCaptureFailed": "拍摄失败，请重试",
+  "captureContrast": "对比度",
+  "captureCropAuto": "自动识别",
+  "captureCropCornerBl": "左下角",
+  "captureCropCornerBr": "右下角",
+  "captureCropCornerTl": "左上角",
+  "captureCropCornerTr": "右上角",
+  "captureCropEdgeBottom": "下边缘",
+  "captureCropEdgeLeft": "左边缘",
+  "captureCropEdgeRight": "右边缘",
+  "captureCropEdgeTop": "上边缘",
+  "captureCropNoDocument": "未找到明确边界，保持当前选区",
+  "captureCropTitle": "裁切页面",
+  "captureCropWhole": "整页",
+  "captureDiscardBody": "返回将丢弃当前拍摄或修改的内容。",
+  "captureDiscardConfirm": "放弃",
+  "captureDiscardTitle": "放弃未保存的页面？",
+  "captureDoneCount": "完成 ({count})",
+  "@captureDoneCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "captureFilterBlackWhite": "黑白",
+  "captureFilterEnhance": "增强",
+  "captureFilterGrayscale": "灰度",
+  "captureFilterLighten": "提亮",
+  "captureFilterOriginal": "原图",
+  "captureFlashAuto": "自动闪光灯",
+  "captureFlashOff": "闪光灯关闭",
+  "captureFlashTorch": "常亮补光",
+  "captureHintCapturing": "正在拍摄…",
+  "captureHintHoldStill": "保持稳定，即将自动拍摄",
+  "captureHintPoint": "对准纸张或文档",
+  "captureImportingProgress": "第 {current} / {total} 页",
+  "@captureImportingProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "captureImportingTitle": "正在识别页面边界",
+  "captureKeepEditing": "继续编辑",
+  "captureLastPageTooltip": "查看已拍摄的 {count} 页",
+  "@captureLastPageTooltip": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "captureModeAuto": "自动拍摄",
+  "captureModeManual": "手动拍摄",
+  "captureModeTooltip": "切换自动或手动拍摄",
+  "captureNextPage": "下一页",
+  "captureNoCameraBody": "当前设备没有可用的相机。",
+  "captureNoCameraTitle": "未检测到可用相机",
+  "capturePageCounter": "{current} / {total}",
+  "@capturePageCounter": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "capturePermissionBody": "请在系统设置中允许访问相机，以便拍摄文档。",
+  "capturePermissionTitle": "需要相机权限",
+  "capturePreviousPage": "上一页",
+  "captureRatioA4Landscape": "A4 · 横向",
+  "captureRatioA4Portrait": "A4 · 纵向",
+  "captureRatioAuto": "自动宽高比",
+  "captureRatioId1Landscape": "ID-1 · 横向",
+  "captureRatioId1Portrait": "ID-1 · 纵向",
+  "captureRatioLetterLandscape": "美式信纸 · 横向",
+  "captureRatioLetterPortrait": "美式信纸 · 纵向",
+  "captureResetAdjust": "重置",
+  "captureReviewTitle": "预览与调整",
+  "captureShutterTooltip": "拍摄一页",
+  "captureTitle": "拍摄文档",
+  "commonBack": "返回",
+  "commonCancel": "取消",
+  "commonClose": "关闭",
+  "commonDelete": "删除",
+  "commonDone": "完成",
+  "commonErrorGeneric": "操作没有完成，请重试",
+  "commonLocalOnly": "仅在本机处理",
+  "commonMore": "更多",
+  "commonNext": "下一步",
+  "commonOk": "好",
+  "commonPageCount": "{count} 页",
+  "@commonPageCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "commonRename": "重命名",
+  "commonRetry": "重试",
+  "commonSave": "保存",
+  "commonShare": "分享",
+  "documentAddPages": "添加页面",
+  "documentDeletePage": "删除页面",
+  "documentDeletePageConfirm": "确定删除第 {number} 页？",
+  "@documentDeletePageConfirm": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "documentDeletePagesConfirm": "确定删除选中的 {count} 页？",
+  "@documentDeletePagesConfirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "documentEdit": "编辑",
+  "documentEditConflict": "页面已在别处更改，本次编辑未保存。",
+  "documentEditTitleTooltip": "编辑文档标题",
+  "documentExport": "导出",
+  "documentFilterBlackWhite": "黑白",
+  "documentFilterEnhance": "增强",
+  "documentFilterGrayscale": "灰度",
+  "documentFilterLighten": "提亮",
+  "documentFilterOriginal": "原图",
+  "documentInspectorActions": "页面操作",
+  "documentInspectorFilter": "滤镜",
+  "documentInspectorNoText": "尚未识别文本",
+  "documentInspectorSize": "尺寸",
+  "documentInspectorText": "识别文本",
+  "documentMoveDown": "下移一页",
+  "documentMoveUp": "上移一页",
+  "documentNoPages": "这份文档还没有页面",
+  "documentNotFound": "找不到这份文档",
+  "documentPageNumber": "第 {number} 页",
+  "@documentPageNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "documentRecognizeText": "识别文本",
+  "documentReorderHint": "拖动页面可调整顺序",
+  "documentRotate": "旋转",
+  "documentSelectPages": "选择页面",
+  "documentText": "文本",
+  "exportCompression": "文档瘦身",
+  "exportCompressionBalanced": "均衡",
+  "exportCompressionBalancedDesc": "长边上限 2000 px · JPEG 82",
+  "exportCompressionBalancedPngDesc": "长边上限 2000 px · 无损 PNG",
+  "exportCompressionCompact": "紧凑",
+  "exportCompressionCompactDesc": "长边上限 1200 px · JPEG 68",
+  "exportCompressionCompactPngDesc": "长边上限 1200 px · 无损 PNG",
+  "exportCompressionOriginal": "原始",
+  "exportCompressionOriginalDesc": "不缩放 · 保留原画质",
+  "exportCompressionOriginalPngDesc": "不缩放 · 无损 PNG",
+  "exportFailed": "导出没有完成，请重试",
+  "exportFileName": "文件名",
+  "exportFileNameHint": "不需要填写扩展名",
+  "exportFormat": "格式",
+  "exportFormatJpg": "JPG",
+  "exportFormatJpgDesc": "每页保存为一张 JPG 图片",
+  "exportFormatLongImage": "长图",
+  "exportFormatLongImageDesc": "全部页面纵向居中拼成一张长图",
+  "exportFormatPdf": "PDF",
+  "exportFormatPdfDesc": "全部页面合成一个 PDF",
+  "exportFormatPng": "PNG",
+  "exportFormatPngDesc": "每页保存为一张无损 PNG 图片",
+  "exportFormatTxt": "TXT",
+  "exportFormatTxtDesc": "导出识别出的文字",
+  "exportIncludeTextLayer": "包含文字层（可搜索、可复制）",
+  "exportInvalidFileName": "请输入文件名",
+  "exportLongImageEncoding": "长图编码",
+  "exportLongImageJpg": "JPG（推荐）",
+  "exportLongImagePng": "PNG（无损）",
+  "exportNoWatermark": "不加水印",
+  "exportPageCount": "共 {count} 页",
+  "@exportPageCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportPageSize": "纸张大小",
+  "exportRecognising": "正在识别第 {current} / {total} 页",
+  "@exportRecognising": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "exportResultSummary": "{count} 页 · {size}",
+  "@exportResultSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "exportSaveToFile": "保存到文件",
+  "exportShare": "分享",
+  "exportTextLayerHint": "缺少文字时会先在本机识别",
+  "exportTitle": "导出",
+  "exportWorking": "正在导出…",
+  "libraryClearSearch": "清除搜索",
+  "libraryDeleteDocConfirm": "确定删除“{title}”？此操作不可撤销。",
+  "@libraryDeleteDocConfirm": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryDeleteDocsConfirm": "确定删除选中的 {count} 份文档？此操作不可撤销。",
+  "@libraryDeleteDocsConfirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryDocTitleHint": "文档标题",
+  "libraryEmptyBody": "你可以用三种方式添加文档：拍照扫描、导入图片或导入 PDF。",
+  "libraryEmptyFolderBody": "新建扫描或将已有文档移动到这里。",
+  "libraryEmptyFolderTitle": "这个文件夹还是空的",
+  "libraryEmptyTitle": "还没有文档",
+  "libraryExport": "导出",
+  "libraryMoveToFolder": "移动到文件夹",
+  "libraryMultiSelect": "选择文档",
+  "libraryNoFolder": "移出文件夹（全部文档）",
+  "libraryOpenSettings": "打开设置",
+  "libraryRenameDocTitle": "重命名文档",
+  "librarySearchEmptyBody": "试试更换关键词，或清空搜索条件。",
+  "librarySearchEmptyTitle": "没有找到匹配的文档",
+  "librarySearchHint": "搜索标题或识别文本",
+  "librarySelectAll": "全选",
+  "librarySelectedCount": "已选 {count} 项",
+  "@librarySelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "librarySort": "排序",
+  "librarySortCreated": "按创建时间",
+  "librarySortTitle": "按标题",
+  "librarySortUpdated": "按最近修改",
+  "libraryTitle": "全部文档",
+  "libraryToday": "今天 {time}",
+  "@libraryToday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryViewGrid": "网格视图",
+  "libraryViewList": "列表视图",
+  "libraryYesterday": "昨天 {time}",
+  "@libraryYesterday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "ocrCopiedAll": "已复制全部文字",
+  "ocrCopiedPage": "已复制本页文字",
+  "ocrCopyAll": "复制全部",
+  "ocrCopyPage": "复制本页",
+  "ocrEmptyPage": "本页还没有识别出的文字",
+  "ocrExportTxt": "导出 TXT",
+  "ocrFailed": "文字识别没有完成，请重试",
+  "ocrNoModelsBody": "当前构建未包含文字识别模型，无法识别文字。",
+  "ocrNoModelsTitle": "此版本没有识别模型",
+  "ocrPageLabel": "第 {number} 页",
+  "@ocrPageLabel": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "ocrRecogniseAgain": "重新识别",
+  "ocrRecognising": "正在识别第 {current} / {total} 页",
+  "@ocrRecognising": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "ocrTitle": "识别文字",
+  "ocrToolDesc": "拍摄或导入图片并识别文字",
+  "ocrToolPickImages": "选择图片",
+  "ocrToolTitle": "图片转文字",
+  "ocrToolUseCamera": "拍摄图片",
+  "settingsAutoOcr": "扫描后自动识别文本",
+  "settingsAutoOcrSubtitle": "新扫描页面保存后在本机提取文字，便于搜索与导出",
+  "settingsCaptureResolution": "拍摄分辨率",
+  "settingsCaptureResolutionCompact": "省空间（720p · 1280×720）",
+  "settingsCaptureResolutionHigh": "高清（最高 4K · 3840×2160，不支持时自动回落）",
+  "settingsCaptureResolutionStandard": "标准（1080p · 1920×1080）",
+  "settingsDefaultFilter": "默认滤镜",
+  "settingsDefaultPdfPageSize": "默认 PDF 纸张尺寸",
+  "settingsJpegQuality": "页面存储画质",
+  "settingsLanguage": "语言",
+  "settingsLanguageEn": "English",
+  "settingsLanguageJa": "日本語",
+  "settingsLanguageSystem": "跟随系统",
+  "settingsLanguageZh": "简体中文",
+  "settingsLicenses": "开源许可",
+  "settingsPageSizeFitImage": "适应图片",
+  "settingsPrivacyBody": "所有扫描、图像处理、文字识别与导出都在本机完成。本应用无需登录账号，不含广告，也不收集任何使用数据。",
+  "settingsQualityHigh": "高清（JPEG 92 · 长边上限 3000 px）",
+  "settingsQualitySmall": "省空间（JPEG 70 · 长边上限 3000 px）",
+  "settingsQualityStandard": "标准（JPEG 85 · 长边上限 3000 px）",
+  "settingsSectionGeneral": "通用",
+  "settingsSectionPrivacy": "隐私与本机处理",
+  "settingsSectionScan": "扫描与导出",
+  "settingsSectionStorage": "存储与关于",
+  "settingsStorageUsed": "已用存储空间",
+  "settingsTheme": "外观主题",
+  "settingsThemeDark": "深色",
+  "settingsThemeLight": "浅色",
+  "settingsThemeSystem": "跟随系统",
+  "settingsTitle": "设置",
+  "settingsVersion": "版本",
+  "shellAllDocuments": "全部文档",
+  "shellDefaultDocTitlePrefix": "扫描",
+  "shellDeleteFolder": "删除文件夹",
+  "shellDeleteFolderConfirm": "删除文件夹“{name}”后，里面的文档会保留在“全部文档”中。",
+  "@shellDeleteFolderConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shellFolderNameHint": "文件夹名称",
+  "shellFoldersHeading": "文件夹",
+  "shellImportFailedFiles": "以下文件未能导入：{files}",
+  "@shellImportFailedFiles": {
+    "placeholders": {
+      "files": {
+        "type": "String"
+      }
+    }
+  },
+  "shellImportFailedHeic": "以下文件未能导入：{files}。暂不支持 HEIC/HEIF 格式，请先转为 {formats} 后再导入。",
+  "@shellImportFailedHeic": {
+    "placeholders": {
+      "files": {
+        "type": "String"
+      },
+      "formats": {
+        "type": "String"
+      }
+    }
+  },
+  "shellImportFailedImages": "以下文件未能导入：{files}。当前支持 {formats}（暂不支持 HEIC/HEIF）。",
+  "@shellImportFailedImages": {
+    "placeholders": {
+      "files": {
+        "type": "String"
+      },
+      "formats": {
+        "type": "String"
+      }
+    }
+  },
+  "shellImportImages": "导入图片",
+  "shellImportPdf": "导入 PDF",
+  "shellImportingProgress": "正在处理 {completed}/{total}：{name}",
+  "@shellImportingProgress": {
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shellImportingTitle": "正在导入",
+  "shellNavDocuments": "文档",
+  "shellNavSettings": "设置",
+  "shellNavTools": "工具",
+  "shellNewFolder": "新建文件夹",
+  "shellNewScan": "新建扫描",
+  "shellRenameFolder": "重命名文件夹",
+  "shellScanCamera": "拍照扫描"
+}

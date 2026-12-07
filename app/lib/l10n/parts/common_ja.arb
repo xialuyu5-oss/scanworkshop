@@ -1,0 +1,18 @@
+{
+  "appName": "ScanWorkshop",
+  "commonOk": "OK",
+  "commonCancel": "キャンセル",
+  "commonDelete": "削除",
+  "commonSave": "保存",
+  "commonDone": "完了",
+  "commonRetry": "再試行",
+  "commonClose": "閉じる",
+  "commonShare": "共有",
+  "commonRename": "名前を変更",
+  "commonMore": "その他",
+  "commonNext": "次へ",
+  "commonBack": "戻る",
+  "commonErrorGeneric": "処理を完了できませんでした。もう一度お試しください。",
+  "commonLocalOnly": "この端末内でのみ処理",
+  "commonPageCount": "{count} ページ"
+}

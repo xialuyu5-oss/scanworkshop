@@ -1,0 +1,8 @@
+[package]
+name = "scan-types"
+description = "Plain shared data types of the ScanWorkshop core (no dependencies)."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]

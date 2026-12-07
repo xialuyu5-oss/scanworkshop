@@ -1,0 +1,21 @@
+{
+  "ocrTitle": "识别文字",
+  "ocrPageLabel": "第 {number} 页",
+  "@ocrPageLabel": {"placeholders": {"number": {"type": "int"}}},
+  "ocrRecognising": "正在识别第 {current} / {total} 页",
+  "@ocrRecognising": {"placeholders": {"current": {"type": "int"}, "total": {"type": "int"}}},
+  "ocrRecogniseAgain": "重新识别",
+  "ocrCopyPage": "复制本页",
+  "ocrCopyAll": "复制全部",
+  "ocrCopiedPage": "已复制本页文字",
+  "ocrCopiedAll": "已复制全部文字",
+  "ocrExportTxt": "导出 TXT",
+  "ocrEmptyPage": "本页还没有识别出的文字",
+  "ocrNoModelsTitle": "此版本没有识别模型",
+  "ocrNoModelsBody": "当前构建未包含文字识别模型，无法识别文字。",
+  "ocrFailed": "文字识别没有完成，请重试",
+  "ocrToolTitle": "图片转文字",
+  "ocrToolDesc": "拍摄或导入图片并识别文字",
+  "ocrToolUseCamera": "拍摄图片",
+  "ocrToolPickImages": "选择图片"
+}

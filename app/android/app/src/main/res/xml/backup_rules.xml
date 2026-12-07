@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Android 11 and below. Only typed preferences from settings.dart qualify.
+         Check filesDir/library/ (sources, pages, thumbnails and staging) and
+         filesDir/scanworkshop.sqlite (including WAL, SHM and journal) are absent. -->
+    <include domain="file" path="preferences.json" />
+</full-backup-content>

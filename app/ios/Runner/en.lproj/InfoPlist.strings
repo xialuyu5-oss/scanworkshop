@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "ScanWorkshop";
+"CFBundleName" = "ScanWorkshop";
+"NSCameraUsageDescription" = "ScanWorkshop uses the camera to scan paper documents. Photos stay on this device.";

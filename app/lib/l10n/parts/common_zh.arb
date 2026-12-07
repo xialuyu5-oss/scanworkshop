@@ -1,0 +1,19 @@
+{
+  "appName": "扫描工坊",
+  "commonOk": "好",
+  "commonCancel": "取消",
+  "commonDelete": "删除",
+  "commonSave": "保存",
+  "commonDone": "完成",
+  "commonRetry": "重试",
+  "commonClose": "关闭",
+  "commonShare": "分享",
+  "commonRename": "重命名",
+  "commonMore": "更多",
+  "commonNext": "下一步",
+  "commonBack": "返回",
+  "commonErrorGeneric": "操作没有完成，请重试",
+  "commonLocalOnly": "仅在本机处理",
+  "commonPageCount": "{count} 页",
+  "@commonPageCount": {"placeholders": {"count": {"type": "int"}}}
+}

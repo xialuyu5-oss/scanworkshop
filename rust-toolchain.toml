@@ -1,0 +1,6 @@
+# One compiler for every machine and CI job, so a new clippy lint in the next
+# stable release cannot break the build unannounced. Raise it deliberately.
+[toolchain]
+channel = "1.97.1"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

@@ -1,0 +1,21 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    - windows/**
+    - macos/**
+    - linux/**
+    # Third-party build glue and generated code.
+    - rust_builder/**
+    - lib/src/rust/**
+    - lib/l10n/app_localizations*.dart
+    - "**/*.g.dart"
+
+linter:
+  rules:
+    prefer_single_quotes: true
+    require_trailing_commas: false
+    unawaited_futures: true

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=ScanWorkshop
+Name[zh]=扫描工坊
+GenericName=Document Scanner
+Comment=Scan and edit documents locally
+Exec=scanworkshop
+Icon=app.scanworkshop
+Terminal=false
+Categories=Graphics;Scanning;
+Keywords=scan;scanner;document;pdf;ocr;
+StartupNotify=true

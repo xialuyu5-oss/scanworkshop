@@ -1,0 +1,27 @@
+[package]
+name = "rust_lib_scanworkshop"
+version = "0.1.0"
+edition = "2021"
+publish = false
+# One lock file and one licence check for the whole Rust side.
+workspace = "../../core"
+
+[lib]
+crate-type = ["cdylib", "staticlib"]
+
+[dependencies]
+flutter_rust_bridge = "=2.13.0"
+anyhow = "1"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+scan-types = { path = "../../core/crates/scan-types" }
+scan-imaging = { path = "../../core/crates/scan-imaging" }
+scan-pdf = { path = "../../core/crates/scan-pdf" }
+scan-ocr = { path = "../../core/crates/scan-ocr" }
+
+[dev-dependencies]
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "bmp", "tiff", "gif"] }
+lopdf = { version = "0.47", default-features = false }
+pdf-extract = "0.12"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }

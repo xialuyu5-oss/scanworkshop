@@ -1,0 +1,19 @@
+{
+  "ocrTitle": "Recognised text",
+  "ocrPageLabel": "Page {number}",
+  "ocrRecognising": "Recognising page {current} of {total}",
+  "ocrRecogniseAgain": "Recognise again",
+  "ocrCopyPage": "Copy page",
+  "ocrCopyAll": "Copy all",
+  "ocrCopiedPage": "Page text copied",
+  "ocrCopiedAll": "All text copied",
+  "ocrExportTxt": "Export TXT",
+  "ocrEmptyPage": "No text has been recognised on this page",
+  "ocrNoModelsTitle": "This build has no recognition models",
+  "ocrNoModelsBody": "This build does not include the text recognition models, so text cannot be recognised.",
+  "ocrFailed": "Text recognition did not finish. Try again.",
+  "ocrToolTitle": "Image to text",
+  "ocrToolDesc": "Capture or import images and recognise text",
+  "ocrToolUseCamera": "Take photos",
+  "ocrToolPickImages": "Choose images"
+}

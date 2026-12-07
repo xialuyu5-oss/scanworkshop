@@ -1,0 +1,22 @@
+{
+  "shellNavDocuments": "ドキュメント",
+  "shellNavTools": "ツール",
+  "shellNavSettings": "設定",
+  "shellNewScan": "新規スキャン",
+  "shellAllDocuments": "すべてのドキュメント",
+  "shellFoldersHeading": "フォルダ",
+  "shellNewFolder": "新規フォルダ",
+  "shellFolderNameHint": "フォルダ名",
+  "shellRenameFolder": "フォルダ名を変更",
+  "shellDeleteFolder": "フォルダを削除",
+  "shellDeleteFolderConfirm": "「{name}」を削除しても、中のドキュメントは「すべてのドキュメント」に残ります。",
+  "shellScanCamera": "カメラでスキャン",
+  "shellImportImages": "画像を読み込む",
+  "shellImportPdf": "PDFを読み込む",
+  "shellImportingTitle": "読み込み中",
+  "shellImportingProgress": "処理中 {completed}/{total}：{name}",
+  "shellImportFailedFiles": "読み込めなかったファイル：{files}",
+  "shellImportFailedImages": "読み込めなかったファイル：{files}。対応形式：{formats}（HEIC/HEIF は未対応）。",
+  "shellImportFailedHeic": "読み込めなかったファイル：{files}。HEIC/HEIF 形式には未対応のため、{formats} に変換してから読み込んでください。",
+  "shellDefaultDocTitlePrefix": "スキャン"
+}

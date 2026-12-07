@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>app.scanworkshop</id>
+  <name>ScanWorkshop</name>
+  <summary>Local-first document scanner</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-proprietary</project_license>
+  <launchable type="desktop-id">app.scanworkshop.desktop</launchable>
+  <description>
+    <p>ScanWorkshop scans paper documents with a phone camera and edits them on desktop computers.</p>
+    <p>Document detection, image enhancement, OCR and PDF creation run locally on the device. Files do not leave the device unless the user exports or shares them.</p>
+  </description>
+  <categories>
+    <category>Graphics</category>
+  </categories>
+  <keywords>
+    <keyword>scan</keyword>
+    <keyword>scanner</keyword>
+    <keyword>document</keyword>
+    <keyword>pdf</keyword>
+    <keyword>ocr</keyword>
+  </keywords>
+  <content_rating type="oars-1.1"/>
+</component>

@@ -1,0 +1,121 @@
+[
+  {
+    "name": "identity",
+    "display_name": {
+      "zh": "身份证",
+      "en": "Identity card",
+      "ja": "身分証"
+    },
+    "card": {
+      "type": "id1"
+    },
+    "sheet_mm": [
+      210,
+      297
+    ],
+    "gap_mm": 15,
+    "dpi": 300,
+    "max_cards": 2,
+    "layout": "centered_stack"
+  },
+  {
+    "name": "bank",
+    "display_name": {
+      "zh": "银行卡",
+      "en": "Bank card",
+      "ja": "銀行カード"
+    },
+    "card": {
+      "type": "id1"
+    },
+    "sheet_mm": [
+      210,
+      297
+    ],
+    "gap_mm": 15,
+    "dpi": 300,
+    "max_cards": 2,
+    "layout": "centered_stack"
+  },
+  {
+    "name": "passport",
+    "display_name": {
+      "zh": "护照资料页",
+      "en": "Passport data page",
+      "ja": "パスポートの顔写真ページ"
+    },
+    "card": {
+      "type": "id3"
+    },
+    "sheet_mm": [
+      210,
+      297
+    ],
+    "gap_mm": 15,
+    "dpi": 300,
+    "max_cards": 1,
+    "layout": "centered_stack"
+  },
+  {
+    "name": "licence",
+    "display_name": {
+      "zh": "驾照",
+      "en": "Driving licence",
+      "ja": "運転免許証"
+    },
+    "card": {
+      "type": "id1"
+    },
+    "sheet_mm": [
+      210,
+      297
+    ],
+    "gap_mm": 15,
+    "dpi": 300,
+    "max_cards": 2,
+    "layout": "centered_stack"
+  },
+  {
+    "name": "business",
+    "display_name": {
+      "zh": "名片（90 × 54 mm）",
+      "en": "Business card (90 × 54 mm)",
+      "ja": "名刺（90 × 54 mm）"
+    },
+    "card": {
+      "type": "custom",
+      "width_mm": 90,
+      "height_mm": 54
+    },
+    "sheet_mm": [
+      210,
+      297
+    ],
+    "gap_mm": 15,
+    "dpi": 300,
+    "max_cards": 2,
+    "layout": "centered_stack"
+  },
+  {
+    "name": "custom",
+    "display_name": {
+      "zh": "自定义尺寸",
+      "en": "Custom size",
+      "ja": "サイズ指定"
+    },
+    "card": {
+      "type": "custom",
+      "width_mm": 90,
+      "height_mm": 54
+    },
+    "sheet_mm": [
+      210,
+      297
+    ],
+    "gap_mm": 15,
+    "dpi": 300,
+    "max_cards": 2,
+    "layout": "centered_stack",
+    "editable_size": true
+  }
+]

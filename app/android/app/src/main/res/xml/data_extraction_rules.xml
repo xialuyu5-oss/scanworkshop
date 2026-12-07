@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <!-- Android 12+. Check both transports against the legacy allowlist:
+         preferences.json only, including after adding a new storage path. -->
+    <cloud-backup>
+        <include domain="file" path="preferences.json" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="preferences.json" />
+    </device-transfer>
+</data-extraction-rules>

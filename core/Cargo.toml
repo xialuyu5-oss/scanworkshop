@@ -1,0 +1,28 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/scan-types",
+    "crates/scan-imaging",
+    "crates/scan-pdf",
+    "crates/scan-ocr",
+    # Flutter bridge (built by cargokit during `flutter build`).
+    "../app/rust",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace.dependencies]
+scan-types = { path = "crates/scan-types" }
+
+# Image code is unusably slow at opt-level 0, so tests and Flutter debug builds optimise everything.
+[profile.dev]
+opt-level = 2
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
