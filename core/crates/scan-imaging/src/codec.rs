@@ -44,18 +44,6 @@ pub(crate) fn decode_error(err: image::ImageError) -> ImagingError {
     ImagingError::Decode(err.to_string())
 }
 
-pub(crate) fn open_decoder(path: &Path, max_file_bytes: u64) -> Result<(impl ImageDecoder, u64)> {
-    let file = fs::File::open(path)?;
-    let bytes = file.metadata()?.len();
-    if bytes > max_file_bytes {
-        return Err(ImagingError::Decode("excessive image file size".into()));
-    }
-    let decoder = ImageReader::new(BufReader::new(file))
-        .with_guessed_format()?
-        .into_decoder()
-        .map_err(decode_error)?;
-    Ok((decoder, bytes))
-}
 
 pub(crate) fn oriented_pixels(
     decoder: impl ImageDecoder,
