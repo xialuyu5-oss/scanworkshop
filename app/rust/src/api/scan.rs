@@ -250,7 +250,6 @@ pub struct CardSheetOptions {
     pub dpi: u32,
 }
 
-
 /// Exports one stored page image as JPG or lossless PNG, optionally capping its
 /// long edge and re-encoding JPEG at `jpeg_quality` (1..=100).
 pub fn export_page_image(
@@ -279,7 +278,6 @@ pub fn export_page_image(
     }
     Ok(info(&image))
 }
-
 
 // ---- OCR --------------------------------------------------------------------
 
@@ -447,9 +445,6 @@ fn prepare_pdf_page(
 pub fn pdf_page_count(pdf_path: String) -> Result<u32> {
     Ok(scan_pdf::page_count(&std::fs::read(pdf_path)?)? as u32)
 }
-
-
-
 
 // ---- conversions --------------------------------------------------------------
 
@@ -886,6 +881,4 @@ mod tests {
 
         let _ = fs::remove_dir_all(&dir);
     }
-
-
 }
