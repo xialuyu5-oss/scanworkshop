@@ -44,7 +44,6 @@ pub(crate) fn decode_error(err: image::ImageError) -> ImagingError {
     ImagingError::Decode(err.to_string())
 }
 
-
 pub(crate) fn oriented_pixels(
     decoder: impl ImageDecoder,
     orientation: Orientation,
