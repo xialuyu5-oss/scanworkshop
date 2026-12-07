@@ -6,7 +6,7 @@ use image::{
 };
 use std::{
     fs,
-    io::{BufReader, Cursor, Write},
+    io::{Cursor, Write},
     path::Path,
 };
 
