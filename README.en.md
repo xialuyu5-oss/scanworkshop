@@ -1,10 +1,26 @@
 # ScanWorkshop
 
-ScanWorkshop (扫描工坊) is an on-device document scanner, currently at version 0.1.0. It targets capture on iOS and Android phones and tablets, and editing on Windows, macOS and Linux. It requires no account, shows no ads, adds no export watermark and does not upload documents automatically. [中文版](README.md)
+**English** · [简体中文](README.md) · [日本語](README.ja.md) · **[Gallery](https://crazysop.github.io/projects/scanworkshop/)**
 
-## Screen designs
+<a href="https://crazysop.github.io/projects/scanworkshop/"><img align="right" src=".github/rootseeker.png" width="80" alt="ScanWorkshop"></a>
 
-The library, camera, review and desktop editor shown here are design mock-ups from the Figma file, not screenshots of the running app. [Figma design](https://www.figma.com/design/CExh76OvpXc5ZczyHg3dzD)
+`Noncommercial source` · Rust · Flutter · PP-OCRv5
+
+**Scan a page, correct perspective and search the text in the exported PDF.**
+
+Fetch the OCR models before building. Recognition runs on the device. Commercial use requires a separate license.
+
+> In v0.1.0 and earlier, exported files may retain cropped pixels or hidden text. Cropping is not redaction.
+
+[Export advisory](docs/security/advisory-2026-001-crop-text-layer.md) · [OCR models](app/assets/models/ppocrv5/README.md)
+
+ScanWorkshop is a local-first document scanner. It targets document capture on iOS and Android phones and tablets, and organizing, editing and exporting on Windows, macOS and Linux. Image processing and text recognition run on-device. It requires no account, contains no ads, adds no export watermarks and does not upload documents automatically.
+
+> **Source-Available Notice**: This repository publishes source code under the [PolyForm Noncommercial 1.0.0](LICENSE) licence. **It is not OSI-approved open source software.** Personal and noncommercial use is free; any commercial use (including internal business document workflows) requires a separate commercial licence. See [COMMERCIAL.md](COMMERCIAL.md).
+
+## Screen Designs
+
+The images below are design mock-ups showing the mobile library, camera capture, review screen and desktop editor. They are not runtime screenshots.
 
 <p>
   <img src="docs/design/screens/phone-library.png" width="240" alt="Phone library design">
@@ -14,63 +30,52 @@ The library, camera, review and desktop editor shown here are design mock-ups fr
 
 ![Desktop editor design](docs/design/screens/desktop-editor.png)
 
-## What works in v0.1
+## Public Edition Features (v0.1)
 
-The v0.1 feature set is free. The app, core and CLI currently expose different parts of it. [Feature matrix](docs/product/feature-matrix.md)
+The public edition provides core scanning, editing, on-device OCR and document export. See the [Feature Matrix](docs/product/feature-matrix.md) for details.
 
-| Task | Current implementation |
+| Area | Public Edition Capabilities |
 | --- | --- |
-| Capture and import | The mobile camera flow includes live edge detection, automatic capture when stable, multi-page capture and retakes. Camera hardware is untested. On mobile and desktop, use the file dialog to import images or rasterize a PDF page by page. Desktop drag-and-drop import is unavailable. |
-| Crop and adjust | Drag any corner or edge with a magnifier to correct perspective. Choose original, enhanced, lightened, grayscale or black and white, or adjust brightness and contrast. |
-| Organize | Rotate, reorder, delete or append pages. Browse folders in a list or grid and search titles or saved OCR text. The app has Chinese, English and Japanese interfaces and light and dark themes. |
-| Recognize text | Open text recognition from Tools to read and copy text from an image. The app and CLI use PP-OCRv5 locally without a usage quota, targeting simplified and traditional Chinese, Japanese and English. |
-| Export and share | From the library or an open document, export a PDF, searchable PDF, JPG or TXT. Choose a save location on desktop or use the system share sheet to save or share on mobile. The CLI also writes image-only and searchable PDFs from one or more images. |
-| Edit PDFs | The app can merge PDFs. The CLI can also extract or reorder selected pages to split a file, and rotate selected pages. |
-| Lay out ID cards | Select the front and back in the ID card copy tool under Tools. It places both sides at physical size on one A4 page and saves it to the library. |
-| Automate | The desktop CLI, `scanworkshop`, exposes scanning, corner detection, OCR and PDF page operations for batch jobs. |
+| Capture and import | Mobile camera scanning with live edge detection, automatic capture when stable, multi-page capture and retakes. Both mobile and desktop support importing images (JPEG, PNG, WebP, BMP, TIFF, GIF) and rasterizing PDFs page by page via the file picker. Desktop drag-and-drop and camera capture are not supported. |
+| Crop and adjust | Drag corners or edges with a magnifier to align paper boundaries and correct perspective, with optional paper aspect-ratio locking. Five filters (Original, Enhanced, Lightened, Grayscale, Black & White; shadow removal is included in Enhanced and Grayscale) plus brightness and contrast controls. |
+| Organize and search | Rotate, reorder, delete and append pages. Browse folders in list or grid view and search by document title or recognized text. |
+| On-device OCR | Local PP-OCRv5 inference with no usage quota and no internet connection, targeting Simplified Chinese, Traditional Chinese, Japanese and English. |
+| Export and share | Export standard PDFs, searchable PDFs (with an invisible text layer), per-page JPGs and PNGs without watermarks. Choose a destination on desktop or use the system share sheet on mobile. |
+| Interface and theme | Chinese, English and Japanese UI with light and dark themes. |
 
-## Comparison
+> Note: Real-device camera testing and platform installer verification are still in progress. Review [Security Advisory SWSA-2026-001](docs/security/advisory-2026-001-crop-text-layer.md) regarding known issues in v0.1.0.
 
-These terms come from the repository's December 5, 2026 research. Account benefits can vary by region and date. [Competitive analysis](docs/product/competitive-analysis.md) · [Sources](docs/product/sources.md)
+## Public vs. Commercial Full Edition
 
-| Product | Free tier | OCR limits | Free export watermark | Ads | Processing | Platforms |
-| --- | --- | --- | --- | --- | --- | --- |
-| ScanWorkshop | v0.1 scope above | No quota | None | None | Scanning and OCR on device | iOS, Android, Windows, macOS and Linux targeted. See verification below. |
-| CamScanner | Scan, save, share | About 10 uses on basic accounts, 1,000/month for members in the research | Usually present, with a removal option for US basic accounts | Yes | Account-based cloud sync. Processing location by feature unverified. | iOS and Android among others. Desktop coverage unverified. |
-| Genius Scan | Unlimited scans | OCR requires Ultra. Quota unspecified. | None | None | Basic scanning works offline | Full platform list unspecified in the comparison |
+Alongside this source-available core edition, a commercial full edition of ScanWorkshop adds workflow automation, document utilities and commercial licensing. See [COMMERCIAL.md](COMMERCIAL.md) for details.
 
-## Verification
+| Feature | Public Edition (PolyForm Noncommercial) | Commercial Full Edition |
+| --- | :---: | :---: |
+| Camera scan, perspective crop, filters and adjustments | ✓ | ✓ |
+| Library, folders and full-text search | ✓ | ✓ |
+| On-device multilingual OCR (PP-OCRv5) | ✓ | ✓ |
+| Export PDF, searchable PDF, JPG, PNG | ✓ | ✓ |
+| Chinese / English / Japanese UI and light / dark themes | ✓ | ✓ |
+| ID card A4 layout and custom templates | — | ✓ |
+| PDF merge, split (page selection/reorder) and rotate | — | ✓ |
+| Long-image stitching and plain text (TXT) export | — | ✓ |
+| Desktop CLI tool (`scanworkshop`) for batch processing | — | ✓ |
+| Commercial use rights and upcoming pro features | — | ✓ |
 
-The orchestrator reports that Linux CI on GitHub Actions passed Rust workspace formatting, Clippy, tests (including the OCR model test) and cargo-deny. The Flutter job passed analysis, 65 tests and the licence gate. A manual app launch uses the Rust engine. Automated app tests for OCR, export and ID card copy use `FakeScanEngine`. [CI configuration](.github/workflows/ci.yml) · [App tests](app/test/)
+## Privacy and Security Boundaries
 
-In a separate Windows evaluation, the CLI processed the same **24 rendered document photos** before and after tuning. OCR was scored on text extracted from the output PDFs. [Evaluation report](docs/process/eval-report.md)
+- **Offline processing**: Image decoding, perspective correction, filters, PP-OCRv5 OCR and PDF writing all run locally on the device.
+- **No telemetry or accounts**: No ads, analytics or crash-reporting SDKs, and no user accounts. Documents and images leave the app only when you explicitly export or share them.
+- **Minimal permissions**: The main Android manifest declares only camera access, omits `INTERNET`, and strips audio recording, external storage read/write and network-state permissions during manifest merging.
+- See [SECURITY.md](SECURITY.md) for vulnerability reporting and published advisories.
 
-| Metric | Before | After |
-| --- | ---: | ---: |
-| Page quadrilaterals detected | 24/24 | 24/24 |
-| Mean corner error as a share of the image diagonal | 0.443% | 0.028% |
-| OCR character accuracy | 90.242% | 99.510% |
-| Mean time for detection and scanning in the paired rerun | 1.028 s/image | 1.058 s/image |
+## Building from Source
 
-The orchestrator launched a Windows debug build of the full app on the development machine. The window opened and the database was created. No feature was exercised by hand.
+Requires Flutter 3.47+ (tested on 3.47.7 / Dart 3.13+), Rust stable (pinned in `rust-toolchain.toml`), Python 3 and the native toolchain for your target platform.
 
-- No run on a real phone or evaluation with real camera photos.
-- None of the five platforms’ release packages has been installed or run. iOS sideloading is untried.
-- No trademark search or pricing test with users. [Naming record](docs/product/naming.md)
+### 1. Fetch OCR Models and Dependencies
 
-## Install or build
-
-The orchestrator reports that the release workflow built all five targets once from an earlier commit. Sizes below are approximate. [Release workflow](.github/workflows/release.yml) · [Sideloading guide](docs/distribution/sideloading.md)
-
-| Platform | Output from that build | Size |
-| --- | --- | --- |
-| Android | One APK each for arm64-v8a, armeabi-v7a and x86_64 | 48–58 MB each |
-| iOS | Unsigned IPA | 32 MB artifact |
-| macOS | DMG | 61 MB |
-| Linux | AppImage and deb | 65 MB combined |
-| Windows | Installer and portable ZIP | 71 MB combined |
-
-For the app, use Flutter 3.47.7, Rust 1.97.1 and the target platform's native toolchain. Start at the repository root. On Windows without symlink privileges, run `python tools/win_plugin_links.py` from the root before `flutter pub get`.
+Start from the repository root. On Windows machines without symlink privileges, run `python tools/win_plugin_links.py` before `flutter pub get`.
 
 ```sh
 python tools/fetch_models.py --dest app/assets/models/ppocrv5
@@ -78,9 +83,11 @@ cd app
 flutter pub get
 ```
 
-From `app/`, choose the command for your target. The release workflow lists the required host tools and Rust targets.
+### 2. Build for Your Target Platform
 
-| Target | Build command |
+From `app/`, run the build command for your target:
+
+| Target | Command |
 | --- | --- |
 | Android | `flutter build apk --release --split-per-abi` |
 | iOS (macOS host) | `flutter build ios --release --no-codesign` |
@@ -88,28 +95,25 @@ From `app/`, choose the command for your target. The release workflow lists the 
 | macOS | `flutter build macos --release` |
 | Linux | `flutter build linux --release` |
 
-For the **CLI**, start at the repository root. The examples print page corners as JSON and create a two-page searchable PDF. Supply your own images. On Windows the executable is `.\target\release\scanworkshop.exe`.
+See the [Sideloading Guide](docs/distribution/sideloading.md) for installing standalone release packages.
 
-```sh
-python tools/fetch_models.py --dest app/assets/models/ppocrv5
-cd core
-cargo build --release -p scan-cli
-./target/release/scanworkshop detect page1.jpg
-./target/release/scanworkshop scan page1.jpg page2.jpg --ocr --models ../app/assets/models/ppocrv5 -o document.pdf
-```
-
-## Repository and licences
+## Repository Layout and Documentation
 
 | Path | Contents |
 | --- | --- |
-| [core/crates/](core/crates/) | Shared types, imaging, OCR, PDF and CLI |
-| [app/lib/](app/lib/) · [app/rust/](app/rust/) | Flutter UI, local storage and Rust bridge |
-| [tools/](tools/) · [packaging/](packaging/) | Model fetcher, evaluation, licence checks and packaging |
-| [docs/architecture/](docs/architecture/) · [docs/specs/](docs/specs/) | Architecture, data flow and work package contracts |
-| [Development workflow](docs/process/workflow.md) | Agent assignments and acceptance checks |
+| [core/crates/](core/crates/) | Rust core crates: `scan-types`, `scan-imaging`, `scan-pdf`, `scan-ocr` |
+| [app/lib/](app/lib/) · [app/rust/](app/rust/) | Flutter UI, local storage and `flutter_rust_bridge` bindings |
+| [tools/](tools/) · [packaging/](packaging/) | Model fetcher, l10n merge, licence checks and packaging scripts |
+| [docs/architecture/overview.md](docs/architecture/overview.md) | Architecture and data flow |
+| [docs/specs/](docs/specs/) | Component specifications |
+| [AGENTS.md](AGENTS.md) | Contributor engineering rules and verification commands |
+| [SECURITY.md](SECURITY.md) | Security policy and advisories |
+| [COMMERCIAL.md](COMMERCIAL.md) | Commercial licensing and full edition overview |
+| [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) · [deny.toml](deny.toml) | Third-party permissive licences and Rust licence policy |
 
-The code is under the PolyForm Noncommercial 1.0.0 licence: free for personal and noncommercial use, commercial use requires a separate licence. The repository is currently private. [Project repository](https://github.com/xialuyu5-oss/scan-workshop)
 
-Only allowlisted permissive dependencies may ship. Removing `file_picker` and `desktop_drop` removed the MPL-2.0 `dbus` dependency from the lockfile. File dialogs use `file_selector`. The licence gate (`python tools/list_licenses.py --check`) passes for 207 Rust packages, 139 Dart packages and five assets or SDKs. [Third-party licences](THIRD_PARTY_LICENSES.md) · [Rust policy](deny.toml)
+**Verification resources** · [App tests](app/test/) · [CI workflow](.github/workflows/ci.yml) · [Release workflow](.github/workflows/release.yml) · [Android manifest](app/android/app/src/main/AndroidManifest.xml) · [Architecture](docs/architecture/)
 
-The main Android manifest requests camera access and removes audio recording, external storage read/write and network-state permissions during manifest merging. It declares no `INTERNET` permission. [Android manifest](app/android/app/src/main/AndroidManifest.xml)
+---
+
+[← RootSeeker · All projects](https://github.com/xialuyu5-oss/xialuyu5-oss/blob/main/README.md)
