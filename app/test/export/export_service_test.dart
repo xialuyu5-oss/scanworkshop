@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -10,7 +12,9 @@ import 'package:scanworkshop/data/document_repository.dart';
 import 'package:scanworkshop/engine/fake_scan_engine.dart';
 import 'package:scanworkshop/engine/page_draft.dart';
 import 'package:scanworkshop/engine/scan_engine.dart';
+import 'package:scanworkshop/features/export/export_actions.dart';
 import 'package:scanworkshop/features/export/export_service.dart';
+import 'package:scanworkshop/features/export/export_workspace.dart';
 import 'package:scanworkshop/features/ocr/ocr_service.dart';
 
 class FakeOcrAssetBundle extends AssetBundle {
@@ -41,8 +45,16 @@ class CapturingExportEngine extends FakeScanEngine {
     return result;
   }
 
-  final List<({String inputPath, String outputPath, ExportImageFormat format, int? maxLongEdge, int jpegQuality})>
-      exportedPageImages = [];
+  final List<
+    ({
+      String inputPath,
+      String outputPath,
+      ExportImageFormat format,
+      int? maxLongEdge,
+      int jpegQuality,
+    })
+  >
+  exportedPageImages = [];
 
   @override
   Future<void> exportPdf({
@@ -86,7 +98,6 @@ class CapturingExportEngine extends FakeScanEngine {
     await afterPageWritten?.call(outputPath);
     return info;
   }
-
 }
 
 Map<String, List<int>> modelAssets() => {
@@ -96,6 +107,7 @@ Map<String, List<int>> modelAssets() => {
 };
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
   late AppDatabase db;
@@ -156,6 +168,118 @@ void main() {
   Iterable<FileSystemEntity> exportDirectories() => tempDir.listSync().where(
     (entry) => p.basename(entry.path).startsWith('scanworkshop_export_'),
   );
+
+  group('mobile file delivery', () {
+    void mockPicker(
+      TargetPlatform platform,
+      Future<Object?> Function(MethodCall) handle,
+    ) {
+      const channel = MethodChannel('scanworkshop/files');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      debugDefaultTargetPlatformOverride = platform;
+      messenger.setMockMethodCallHandler(channel, handle);
+      addTearDown(() {
+        messenger.setMockMethodCallHandler(channel, null);
+        debugDefaultTargetPlatformOverride = null;
+      });
+    }
+
+    Future<ExportResult> pdf(int id) => service.exportPdf(
+      documentId: id,
+      fileName: 'Book',
+      pageSize: PdfPageSize.a4,
+      includeTextLayer: false,
+    );
+
+    for (final action in ['cancel', 'save', 'edit']) {
+      test('Android picker: $action before returning to the app', () async {
+        final id = await createDocument();
+        final result = await pdf(id);
+        const destination = 'content://documents/book';
+        final calls = <String>[];
+        mockPicker(TargetPlatform.android, (call) async {
+          calls.add(call.method);
+          if (call.method == 'pickDestination') {
+            expect(call.arguments['name'], 'Book.pdf');
+            expect(call.arguments['mime'], 'application/pdf');
+            if (action == 'cancel') return null;
+            if (action == 'edit') {
+              final page = (await repository.getDocument(id))!.pages.first;
+              await repository.updatePage(
+                page.id,
+                page.draft.copyWith(rotation: ScanRotation.deg90),
+              );
+            }
+            return destination;
+          }
+          expect(call.arguments['uri'], destination);
+          expect(call.arguments['path'], result.files.single.path);
+          return null;
+        });
+        if (action == 'edit') {
+          await expectLater(saveExportResult(result), throwsStateError);
+          expect(exportDirectories(), isEmpty);
+        } else {
+          expect(await saveExportResult(result), action == 'save');
+        }
+        expect(calls, [
+          'pickDestination',
+          if (action == 'save') 'writeDestination',
+        ]);
+      });
+    }
+
+    for (final name in [null, 'Book 2.pdf']) {
+      test(
+        'iOS export returns a confirmed name or cancellation: $name',
+        () async {
+          final result = await pdf(await createDocument());
+          final calls = <String>[];
+          mockPicker(TargetPlatform.iOS, (call) async {
+            calls.add(call.method);
+            expect(call.arguments['path'], result.files.single.path);
+            return name;
+          });
+          expect(await saveExportResult(result), name != null);
+          expect(result.workspace!.savedDisplayName, name);
+          expect(calls, ['exportCopy']);
+        },
+      );
+    }
+
+    test(
+      'same-name shares stay readable, then only our files expire',
+      () async {
+        final id = await createDocument();
+        final attachments = <File>[];
+        mockPicker(TargetPlatform.android, (call) async {
+          expect(call.method, 'shareExports');
+          attachments.add(File(call.arguments['paths'].single as String));
+          return false; // The OS cannot confirm whether a reader was selected.
+        });
+        for (var i = 0; i < 2; i++) {
+          expect(await shareExportResult(await pdf(id)), isFalse);
+        }
+        expect(attachments, hasLength(2));
+        expect(attachments.first.path, isNot(attachments.last.path));
+        final other = await File(
+          p.join(attachments.first.parent.path, 'unrelated.pdf'),
+        ).writeAsString('keep');
+        final now = DateTime.now();
+        for (final hours in [23, 25]) {
+          await ExportWorkspace.expireOldShares(
+            root: tempDir,
+            now: now.add(Duration(hours: hours)),
+          );
+          for (final file in attachments) {
+            expect(await file.exists(), hours == 23);
+          }
+          expect(await other.readAsString(), 'keep');
+        }
+      },
+    );
+  });
 
   test('PDF export maps pages, bilevel, page size and metadata without a text layer', () async {
     final documentId = await createDocument();
@@ -220,7 +344,6 @@ void main() {
     },
   );
 
-
   test('file names are sanitised and PDF dates include a time zone offset', () {
     expect(sanitizeExportFileName(r' a/b:c*d?"e|f '), 'a-b-c-d-e-f');
     expect(sanitizeExportFileName('   '), 'document');
@@ -280,10 +403,7 @@ void main() {
     },
   );
 
-
-  for (final format in [
-    ExportFormat.pdf,
-  ]) {
+  for (final format in [ExportFormat.pdf]) {
     test(
       '$format re-recognises cached text with the wrong image version',
       () async {
@@ -408,7 +528,6 @@ void main() {
     expect(exportDirectories(), isEmpty);
   });
 
-
   test(
     'deletion while choosing a save location invalidates an original JPG batch',
     () async {
@@ -424,21 +543,24 @@ void main() {
     },
   );
 
-  test('PDF compression presets map to exact pixel caps and JPEG qualities', () async {
-    final documentId = await createDocument();
+  test(
+    'PDF compression presets map to exact pixel caps and JPEG qualities',
+    () async {
+      final documentId = await createDocument();
 
-    for (final preset in ExportCompression.values) {
-      await service.exportPdf(
-        documentId: documentId,
-        fileName: 'preset_${preset.name}',
-        pageSize: PdfPageSize.a4,
-        includeTextLayer: false,
-        compression: preset,
-      );
-      expect(engine.lastPdfOptions!.maxLongEdge, preset.maxLongEdge);
-      expect(engine.lastPdfOptions!.jpegQuality, preset.jpegQuality);
-    }
-  });
+      for (final preset in ExportCompression.values) {
+        await service.exportPdf(
+          documentId: documentId,
+          fileName: 'preset_${preset.name}',
+          pageSize: PdfPageSize.a4,
+          includeTextLayer: false,
+          compression: preset,
+        );
+        expect(engine.lastPdfOptions!.maxLongEdge, preset.maxLongEdge);
+        expect(engine.lastPdfOptions!.jpegQuality, preset.jpegQuality);
+      }
+    },
+  );
 
   test('JPG and PNG exports apply compression presets consistently', () async {
     final documentId = await createDocument();
@@ -454,7 +576,10 @@ void main() {
     expect(engine.exportedPageImages, isEmpty);
 
     // Balanced & compact JPG re-encode via core with pixel cap & quality.
-    for (final preset in [ExportCompression.balanced, ExportCompression.compact]) {
+    for (final preset in [
+      ExportCompression.balanced,
+      ExportCompression.compact,
+    ]) {
       engine.exportedPageImages.clear();
       final res = await service.exportJpg(
         documentId: documentId,
@@ -490,5 +615,4 @@ void main() {
       }
     }
   });
-
 }

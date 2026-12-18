@@ -4,6 +4,8 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter/material.dart' hide ImageInfo;
+import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -15,6 +17,7 @@ import 'package:scanworkshop/engine/fake_scan_engine.dart';
 import 'package:scanworkshop/engine/page_draft.dart';
 import 'package:scanworkshop/engine/scan_engine.dart';
 import 'package:scanworkshop/features/export/export_actions.dart';
+import 'package:scanworkshop/features/export/export_entry.dart';
 import 'package:scanworkshop/features/export/export_service.dart';
 import 'package:scanworkshop/features/export/export_sheet.dart';
 import 'package:scanworkshop/l10n/app_localizations.dart';
@@ -103,7 +106,14 @@ void main() {
     return documentId;
   }
 
-  Widget buildSheet(int documentId) {
+  Widget buildSheet(
+    int documentId, {
+    bool acceptSave = true,
+    ExportSaveHandler? saveHandler,
+    bool openRoute = false,
+    Locale locale = const Locale('en'),
+    Brightness brightness = Brightness.light,
+  }) {
     return ProviderScope(
       overrides: [
         appDatabaseProvider.overrideWithValue(db),
@@ -117,27 +127,37 @@ void main() {
           sharedResults.add(result);
           return true;
         }),
-        exportSaveHandlerProvider.overrideWithValue((result) async {
-          savedResults.add(result);
-          return true;
-        }),
+        exportSaveHandlerProvider.overrideWithValue(
+          saveHandler ??
+              (result) async {
+                savedResults.add(result);
+                return acceptSave;
+              },
+        ),
       ],
       child: MaterialApp(
-        locale: const Locale('en'),
-        theme: buildTheme(Brightness.light),
+        locale: locale,
+        theme: buildTheme(brightness),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(body: ExportSheet(documentId: documentId)),
+        home: Scaffold(
+          body: openRoute
+              ? Builder(
+                  builder: (context) => TextButton(
+                    onPressed: () =>
+                        showExportSheet(context, documentId: documentId),
+                    child: const Text('Open export'),
+                  ),
+                )
+              : ExportSheet(documentId: documentId),
+        ),
       ),
     );
   }
 
-  Future<void> flushUi(
-    WidgetTester tester, {
-    bool Function()? until,
-  }) async {
+  Future<void> flushUi(WidgetTester tester, {bool Function()? until}) async {
     await tester.pump();
-    for (var i = 0; i < 40; i++) {
+    for (var i = 0; i < (until == null ? 40 : 300); i++) {
       if (until != null && until()) return;
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 5)),
@@ -190,11 +210,118 @@ void main() {
     expect(sharedResults.single.format, ExportFormat.pdf);
     expect(sharedResults.single.pageCount, 2);
     expect(sharedResults.single.files.single.mimeType, 'application/pdf');
+    expect(File(sharedResults.single.files.single.path).existsSync(), isTrue);
     expect(find.byKey(const Key('export_result_summary')), findsOneWidget);
+    expect(find.textContaining('Saved'), findsNothing);
     expect(find.textContaining('2 pages'), findsWidgets);
 
     await unmountAndFlush(tester);
   });
+
+  testWidgets(
+    'mobile PDF save is separate from sharing; cancelled picker is not success',
+    (tester) async {
+      setViewport(tester);
+      late int id;
+      await tester.runAsync(() async {
+        id = await createDocument();
+      });
+      await tester.pumpWidget(buildSheet(id, acceptSave: false));
+      await flushUi(tester);
+      final save = find.byKey(const Key('export_save_button'));
+      expect(save.hitTestable(), findsOneWidget);
+      await tester.tap(save);
+      await flushUi(
+        tester,
+        until: () =>
+            savedResults.isNotEmpty &&
+            !File(savedResults.single.files.single.path).parent.existsSync(),
+      );
+      expect(savedResults.single.format, ExportFormat.pdf);
+      expect(
+        File(savedResults.single.files.single.path).parent.existsSync(),
+        isFalse,
+      );
+      expect(sharedResults, isEmpty);
+      expect(find.byKey(const Key('export_result_summary')), findsNothing);
+      await unmountAndFlush(tester);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
+  testWidgets(
+    'save shows the final Android picker name, not the suggested name',
+    (t) async {
+      final id = (await t.runAsync(createDocument))!;
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = const Size(360, 792);
+      addTearDown(t.view.reset);
+      const channel = MethodChannel('scanworkshop/files');
+      final messages =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messages.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'pickDestination') return 'content://documents/42';
+        expect(call.method, 'writeDestination');
+        return 'Book (1).pdf';
+      });
+      addTearDown(() => messages.setMockMethodCallHandler(channel, null));
+      await t.pumpWidget(
+        buildSheet(id, openRoute: true, saveHandler: saveExportResult),
+      );
+      await t.tap(find.text('Open export'));
+      await t.pumpAndSettle();
+      await t.enterText(
+        find.byKey(const Key('export_file_name_field')),
+        'Book',
+      );
+      final button = find.byKey(const Key('export_save_button'));
+      await t.tap(button);
+      final summary = find.byKey(const Key('export_result_summary'));
+      await flushUi(t, until: () => summary.evaluate().isNotEmpty);
+      expect(find.textContaining('Book (1).pdf').hitTestable(), findsOneWidget);
+      expect(find.textContaining('content://'), findsNothing);
+      expect(
+        t.getRect(summary).bottom,
+        lessThanOrEqualTo(t.getRect(button).top),
+      );
+      await unmountAndFlush(t);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
+  for (final fail in [false, true]) {
+    testWidgets('save releases only the temporary copy (failure: $fail)', (
+      tester,
+    ) async {
+      setViewport(tester);
+      final id = (await tester.runAsync(createDocument))!;
+      final destination = File(p.join(tempDir.path, 'chosen.pdf'));
+      File? copy;
+      await tester.pumpWidget(
+        buildSheet(
+          id,
+          saveHandler: (result) async {
+            copy = File(result.files.single.path);
+            if (fail) throw FileSystemException('write failed');
+            await copy!.copy(destination.path);
+            return true;
+          },
+        ),
+      );
+      await flushUi(tester);
+      final save = find.byKey(const Key('export_save_button'));
+      expect(save.hitTestable(), findsOneWidget);
+      await tester.tap(save);
+      final finished = find.byKey(
+        Key(fail ? 'export_error_text' : 'export_result_summary'),
+      );
+      await flushUi(tester, until: () => finished.evaluate().isNotEmpty);
+      expect(finished, findsOneWidget);
+      expect(copy!.parent.existsSync(), isFalse);
+      expect(destination.existsSync(), !fail);
+      await unmountAndFlush(tester);
+    });
+  }
 
   testWidgets('JPG format shares one image per page', (tester) async {
     setViewport(tester);
@@ -208,8 +335,12 @@ void main() {
     await tester.tap(find.text('JPG'));
     await tester.pump();
     expect(find.text('Save each page as a JPG image'), findsOneWidget);
+    expect(find.byKey(const Key('export_save_button')), findsNothing);
     expect(find.byKey(const Key('export_text_layer_switch')), findsNothing);
-    expect(find.byKey(const Key('export_compression_selector')), findsOneWidget);
+    expect(
+      find.byKey(const Key('export_compression_selector')),
+      findsOneWidget,
+    );
 
     await tester.tap(find.byKey(const Key('export_share_button')));
     await flushUi(tester, until: () => sharedResults.isNotEmpty);
@@ -226,44 +357,53 @@ void main() {
     expect(engine.calls.where((call) => call == 'exportPdf'), isEmpty);
 
     await unmountAndFlush(tester);
-  });
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
-  testWidgets('PNG format shares lossless PNG per page and honours compression preset', (
-    tester,
-  ) async {
-    setViewport(tester);
-    late int documentId;
-    await tester.runAsync(() async {
-      documentId = await createDocument();
-    });
+  testWidgets(
+    'PNG format shares lossless PNG per page and honours compression preset',
+    (tester) async {
+      setViewport(tester);
+      late int documentId;
+      await tester.runAsync(() async {
+        documentId = await createDocument();
+      });
 
-    await tester.pumpWidget(buildSheet(documentId));
-    await flushUi(tester);
-    await tester.tap(find.text('PNG'));
-    await tester.pump();
-    expect(find.text('Save each page as a lossless PNG image'), findsOneWidget);
-    expect(find.text('Original pixels · lossless PNG'), findsOneWidget);
+      await tester.pumpWidget(buildSheet(documentId));
+      await flushUi(tester);
+      await tester.tap(find.text('PNG'));
+      await tester.pump();
+      expect(
+        find.text('Save each page as a lossless PNG image'),
+        findsOneWidget,
+      );
+      expect(find.text('Original pixels · lossless PNG'), findsOneWidget);
 
-    await tester.tap(find.text('Balanced'));
-    await tester.pump();
-    expect(find.text('Up to 2000 px · lossless PNG'), findsOneWidget);
+      await tester.tap(find.text('Balanced'));
+      await tester.pump();
+      expect(find.text('Up to 2000 px · lossless PNG'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('export_share_button')));
-    await flushUi(tester, until: () => sharedResults.isNotEmpty);
+      await tester.tap(find.byKey(const Key('export_share_button')));
+      await flushUi(tester, until: () => sharedResults.isNotEmpty);
 
-    expect(sharedResults, hasLength(1));
-    expect(sharedResults.single.format, ExportFormat.png);
-    expect(sharedResults.single.files, hasLength(2));
-    expect(sharedResults.single.files[0].fileName, 'Sheet fixture_001.png');
-    expect(sharedResults.single.files[1].fileName, 'Sheet fixture_002.png');
-    expect(
-      sharedResults.single.files.every((file) => file.mimeType == 'image/png'),
-      isTrue,
-    );
-    expect(engine.calls.where((call) => call == 'exportPageImage'), hasLength(2));
+      expect(sharedResults, hasLength(1));
+      expect(sharedResults.single.format, ExportFormat.png);
+      expect(sharedResults.single.files, hasLength(2));
+      expect(sharedResults.single.files[0].fileName, 'Sheet fixture_001.png');
+      expect(sharedResults.single.files[1].fileName, 'Sheet fixture_002.png');
+      expect(
+        sharedResults.single.files.every(
+          (file) => file.mimeType == 'image/png',
+        ),
+        isTrue,
+      );
+      expect(
+        engine.calls.where((call) => call == 'exportPageImage'),
+        hasLength(2),
+      );
 
-    await unmountAndFlush(tester);
-  });
+      await unmountAndFlush(tester);
+    },
+  );
 
   for (final button in ['share', 'save']) {
     testWidgets('a crop after the first JPG prevents $button delivery', (
@@ -326,9 +466,111 @@ void main() {
       expect(savedResults, isEmpty);
       expect(image.parent.existsSync(), isFalse);
       await unmountAndFlush(tester);
-    });
+    }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
   }
 
+  for (final (size, locale, theme, scale, keyboard) in const [
+    (Size(360, 792), Locale('zh'), Brightness.dark, 1.0, 304.0),
+    (Size(360, 640), Locale('en'), Brightness.light, 1.6, 284.0),
+    (Size(360, 740), Locale('en'), Brightness.dark, 2.0, 304.0),
+    (Size(740, 360), Locale('ja'), Brightness.dark, 1.6, 176.0),
+    (Size(1440, 900), Locale('zh'), Brightness.light, 1.6, 320.0),
+  ]) {
+    testWidgets(
+      'save is visible on opening and above the keyboard: $size $locale',
+      (t) async {
+        final id = (await t.runAsync(createDocument))!;
+        t.view.devicePixelRatio = 1;
+        t.view.physicalSize = size;
+        final side = size.height == 360 ? 56.0 : 0.0;
+        final bottom = size.height == 792 ? 44.0 : 24.0;
+        t.view.viewPadding = t.view.padding = FakeViewPadding(
+          left: side,
+          top: 24,
+          right: side,
+          bottom: bottom,
+        );
+        t.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(t.view.reset);
+        addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+        await t.pumpWidget(
+          buildSheet(id, openRoute: true, locale: locale, brightness: theme),
+        );
+        await t.tap(find.text('Open export'));
+        await t.pumpAndSettle();
+        final save = find.byKey(const Key('export_save_button'));
+        final share = find.byKey(const Key('export_share_button'));
+        final field = find.byKey(const Key('export_file_name_field'));
+        final l10n = AppLocalizations.of(t.element(find.byType(ExportSheet)));
+        final label = l10n.exportSaveToFile;
+        void checkActions(double inset) {
+          expect(t.takeException(), isNull);
+          for (final action in [save, share]) {
+            final rect = t.getRect(action);
+            expect(rect.bottom, lessThanOrEqualTo(size.height - inset));
+            expect(rect.top, greaterThanOrEqualTo(24));
+            expect(rect.left, greaterThanOrEqualTo(side));
+            expect(rect.right, lessThanOrEqualTo(size.width - side));
+            expect(rect.shortestSide, greaterThanOrEqualTo(44));
+            expect(action.hitTestable(), findsOneWidget);
+          }
+          expect(find.text(label).hitTestable(), findsOneWidget);
+        }
+
+        checkActions(bottom);
+        if (scale == 2) {
+          for (final text in ['Original', 'Balanced', 'Compact']) {
+            final label = t.renderObject<RenderParagraph>(find.text(text));
+            final boxes = label.getBoxesForSelection(
+              TextSelection(baseOffset: 0, extentOffset: text.length),
+            );
+            expect(label.didExceedMaxLines, isFalse);
+            expect(boxes.map((b) => b.top).toSet(), hasLength(1), reason: text);
+          }
+        }
+        final initial = t.getRect(save);
+        expect(field.hitTestable(), findsOneWidget);
+        expect(t.getRect(field).bottom, lessThanOrEqualTo(initial.top));
+        expect(find.byKey(const Key('export_result_summary')), findsNothing);
+        await t.tap(field);
+        await t.enterText(field, 'Book');
+        t.view.viewInsets = FakeViewPadding(bottom: keyboard);
+        t.view.padding = FakeViewPadding(left: side, top: 24, right: side);
+        await t.pumpAndSettle();
+        checkActions(keyboard);
+        expect(field.hitTestable(), findsOneWidget);
+        expect(t.getRect(field).bottom, lessThanOrEqualTo(t.getRect(save).top));
+        await t.tap(save);
+        t.view.resetViewInsets();
+        t.view.padding = FakeViewPadding(
+          left: side,
+          top: 24,
+          right: side,
+          bottom: bottom,
+        );
+        final result = find.byKey(const Key('export_result_summary'));
+        await flushUi(t, until: () => result.evaluate().isNotEmpty);
+        await t.pumpAndSettle();
+        expect(savedResults.single.files.single.fileName, 'Book.pdf');
+        expect(sharedResults, isEmpty);
+        checkActions(bottom);
+        expect(result.hitTestable(), findsOneWidget);
+        expect(t.getRect(result).top, greaterThanOrEqualTo(24));
+        expect(
+          t.getRect(result).bottom,
+          lessThanOrEqualTo(t.getRect(save).top),
+        );
+        expect(find.textContaining(l10n.exportSaved), findsOneWidget);
+        await t.enterText(field, 'Renamed');
+        await t.pump();
+        expect(result, findsNothing);
+        await unmountAndFlush(t);
+      },
+      variant: TargetPlatformVariant.only(
+        size.width < 1000 ? TargetPlatform.android : TargetPlatform.windows,
+      ),
+    );
+  }
 
   testWidgets('export sheet lays out cleanly at 360 px and 1440 px widths', (
     tester,

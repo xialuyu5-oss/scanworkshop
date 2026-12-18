@@ -14,6 +14,7 @@ import '../../engine/page_draft.dart';
 import '../../engine/scan_engine.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/tokens.dart';
+import 'page_crop.dart';
 import 'quad_geometry.dart';
 
 /// Interactive perspective-crop screen for one page source image.
@@ -51,6 +52,7 @@ class _CropScreenState extends ConsumerState<CropScreen> {
   CropHandle _activeHandle = CropHandle.tl;
   CropHandle? _draggingHandle;
   bool _detecting = false;
+  int _selectionRevision = 0;
 
   ui.Image? _decodedImage;
   Size _imageSize = const Size(3, 4);
@@ -102,19 +104,22 @@ class _CropScreenState extends ConsumerState<CropScreen> {
 
   Future<void> _runAutoDetect() async {
     if (_detecting) return;
+    final revision = _selectionRevision;
     setState(() => _detecting = true);
     try {
-      final detection = await ref
-          .read(scanEngineProvider)
-          .detectDocument(widget.sourcePath);
-      if (!mounted) return;
-      if (detection != null && isValidCropQuad(detection.quad)) {
-        setState(() => _quad = detection.quad);
+      final draft = await draftFromStill(
+        ref.read(scanEngineProvider),
+        widget.sourcePath,
+        ScanFilter.original,
+      );
+      if (!mounted || revision != _selectionRevision) return;
+      final candidate = draft.suggestedCrop ?? draft.quad;
+      if (candidate != fullQuad) {
+        setState(() => _quad = candidate);
       } else {
         final l10n = AppLocalizations.of(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.captureCropNoDocument)),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.captureCropNoDocument)));
       }
     } finally {
       if (mounted) {
@@ -124,12 +129,45 @@ class _CropScreenState extends ConsumerState<CropScreen> {
   }
 
   void _selectWholePage() {
-    setState(() => _quad = fullQuad);
+    setState(() {
+      _selectionRevision++;
+      _quad = fullQuad;
+      _paper = CropPaper.auto;
+    });
+  }
+
+  Future<void> _confirmCrop() async {
+    // The user's selection takes priority over any pending redetection.
+    _selectionRevision++;
+    if (_paper == CropPaper.auto && hasAmbiguousAspect(_quad)) {
+      final l10n = AppLocalizations.of(context);
+      final useEstimate = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          scrollable: true,
+          content: Text(l10n.captureRatioWarning),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(l10n.captureUseEstimate),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(l10n.captureBackToCrop),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || useEstimate != true) return;
+    }
+    widget.onPaperConfirmed?.call(_paper);
+    Navigator.of(context).pop<ScanQuad>(_quad);
   }
 
   void _onHandlePanStart(CropHandle handle) {
     _focusNode.requestFocus();
     setState(() {
+      _selectionRevision++;
       _activeHandle = handle;
       _draggingHandle = handle;
     });
@@ -167,7 +205,7 @@ class _CropScreenState extends ConsumerState<CropScreen> {
       final reverse = HardwareKeyboard.instance.isShiftPressed;
       final nextIndex =
           (_activeHandle.index + (reverse ? -1 : 1) + values.length) %
-              values.length;
+          values.length;
       setState(() => _activeHandle = values[nextIndex]);
       return KeyEventResult.handled;
     }
@@ -188,6 +226,7 @@ class _CropScreenState extends ConsumerState<CropScreen> {
 
     final updated = moveCropHandle(_quad, _activeHandle, delta);
     if (updated != _quad) {
+      _selectionRevision++;
       setState(() => _quad = updated);
     }
     return KeyEventResult.handled;
@@ -223,6 +262,10 @@ class _CropScreenState extends ConsumerState<CropScreen> {
   Widget build(BuildContext context) {
     final sw = context.sw;
     final l10n = AppLocalizations.of(context);
+    final size = MediaQuery.sizeOf(context);
+    final beside =
+        size.width > size.height && size.height < SwBreakpoints.medium;
+    final usableWidth = size.width - MediaQuery.paddingOf(context).horizontal;
 
     return Scaffold(
       backgroundColor: sw.bgCanvas,
@@ -238,10 +281,7 @@ class _CropScreenState extends ConsumerState<CropScreen> {
           Padding(
             padding: const EdgeInsets.only(right: SwSpace.s12),
             child: FilledButton(
-              onPressed: () {
-                widget.onPaperConfirmed?.call(_paper);
-                Navigator.of(context).pop<ScanQuad>(_quad);
-              },
+              onPressed: _confirmCrop,
               child: Text(l10n.commonDone),
             ),
           ),
@@ -251,65 +291,90 @@ class _CropScreenState extends ConsumerState<CropScreen> {
         focusNode: _focusNode,
         autofocus: true,
         onKeyEvent: _handleKeyEvent,
-        child: Column(
-          children: [
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final canvasSize = constraints.biggest;
-                  final bounds = Rect.fromLTWH(
-                    _canvasPadding,
-                    _canvasPadding,
-                    math.max(1.0, canvasSize.width - _canvasPadding * 2),
-                    math.max(1.0, canvasSize.height - _canvasPadding * 2),
-                  );
-                  final imageRect = computeFittedImageRect(
-                    imageSize: _imageSize,
-                    bounds: bounds,
-                  );
+        // A wrapped bottom bar on short displays stacks the corner and edge
+        // hit targets on top of one another. Give the photo the full height.
+        child: SafeArea(
+          top: false,
+          child: Flex(
+            direction: beside ? Axis.horizontal : Axis.vertical,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final canvasSize = constraints.biggest;
+                    final bounds = Rect.fromLTWH(
+                      _canvasPadding,
+                      _canvasPadding,
+                      math.max(1.0, canvasSize.width - _canvasPadding * 2),
+                      math.max(1.0, canvasSize.height - _canvasPadding * 2),
+                    );
+                    final imageRect = computeFittedImageRect(
+                      imageSize: _imageSize,
+                      bounds: bounds,
+                    );
 
-                  return Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Positioned.fromRect(
-                        rect: imageRect,
-                        child: _buildSourceImage(sw),
-                      ),
-                      IgnorePointer(
-                        child: CustomPaint(
-                          size: canvasSize,
-                          painter: _CropOverlayPainter(
-                            quad: _quad,
-                            imageRect: imageRect,
-                            scrimColor: sw.overlayScrim,
-                            accentColor: sw.accentPrimary,
-                            gridColor: sw.contentOnAccent.withValues(
-                              alpha: _draggingHandle != null ? 0.35 : 0.0,
+                    return Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Positioned.fromRect(
+                          rect: imageRect,
+                          child: RepaintBoundary(child: _buildSourceImage(sw)),
+                        ),
+                        IgnorePointer(
+                          child: CustomPaint(
+                            size: canvasSize,
+                            painter: _CropOverlayPainter(
+                              quad: _quad,
+                              imageRect: imageRect,
+                              scrimColor: sw.overlayScrim,
+                              accentColor: sw.accentPrimary,
+                              gridColor: sw.contentOnAccent.withValues(
+                                alpha: _draggingHandle != null ? 0.35 : 0.0,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      for (final handle in CropHandle.values)
-                        _buildHandleWidget(
-                          handle: handle,
-                          imageRect: imageRect,
-                          sw: sw,
-                          l10n: l10n,
-                        ),
-                      if (_draggingHandle != null)
-                        _buildMagnifier(
-                          handle: _draggingHandle!,
-                          imageRect: imageRect,
-                          canvasSize: canvasSize,
-                          sw: sw,
-                        ),
-                    ],
-                  );
-                },
+                        for (final handle in CropHandle.values)
+                          _buildHandleWidget(
+                            handle: handle,
+                            imageRect: imageRect,
+                            sw: sw,
+                            l10n: l10n,
+                          ),
+                        if (_draggingHandle != null)
+                          _buildMagnifier(
+                            handle: _draggingHandle!,
+                            imageRect: imageRect,
+                            canvasSize: canvasSize,
+                            sw: sw,
+                          ),
+                      ],
+                    );
+                  },
+                ),
               ),
-            ),
-            _buildBottomBar(sw, l10n),
-          ],
+              Container(
+                width: beside ? math.min(360, usableWidth / 2) : null,
+                constraints: beside
+                    ? null
+                    : BoxConstraints(maxHeight: size.height * .46),
+                decoration: BoxDecoration(
+                  color: sw.bgSurface,
+                  border: beside
+                      ? Border(left: BorderSide(color: sw.borderSubtle))
+                      : Border(top: BorderSide(color: sw.borderSubtle)),
+                ),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: SwSpace.s16,
+                    vertical: SwSpace.s12,
+                  ),
+                  child: _buildControls(l10n),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -317,19 +382,9 @@ class _CropScreenState extends ConsumerState<CropScreen> {
 
   Widget _buildSourceImage(SwColors sw) {
     if (_decodedImage != null) {
-      return RawImage(
-        image: _decodedImage,
-        fit: BoxFit.fill,
-      );
+      return RawImage(image: _decodedImage, fit: BoxFit.fill);
     }
-    final file = File(widget.sourcePath);
-    if (file.existsSync()) {
-      return Image.file(
-        file,
-        fit: BoxFit.fill,
-        errorBuilder: (_, _, _) => ColoredBox(color: sw.bgSunken),
-      );
-    }
+    // The same asynchronous decode supplies both the canvas and its magnifier.
     return ColoredBox(color: sw.bgSunken);
   }
 
@@ -343,7 +398,8 @@ class _CropScreenState extends ConsumerState<CropScreen> {
       cropHandlePosition(_quad, handle),
       imageRect,
     );
-    final isCorner = handle == CropHandle.tl ||
+    final isCorner =
+        handle == CropHandle.tl ||
         handle == CropHandle.tr ||
         handle == CropHandle.br ||
         handle == CropHandle.bl;
@@ -430,10 +486,14 @@ class _CropScreenState extends ConsumerState<CropScreen> {
   }) {
     final focusPoint = cropHandlePosition(_quad, handle);
     final handlePos = normalisedToWidget(focusPoint, imageRect);
-    final diameter = math.min(112.0, math.max(76.0, canvasSize.shortestSide * 0.28));
+    final diameter = math.min(
+      112.0,
+      math.max(76.0, canvasSize.shortestSide * 0.28),
+    );
 
     // Place the magnifier in the top-left corner unless the finger is near there.
-    final fingerInTopLeft = handlePos.dx < canvasSize.width * 0.5 &&
+    final fingerInTopLeft =
+        handlePos.dx < canvasSize.width * 0.5 &&
         handlePos.dy < canvasSize.height * 0.5;
     final left = fingerInTopLeft
         ? canvasSize.width - diameter - SwSpace.s16
@@ -460,64 +520,60 @@ class _CropScreenState extends ConsumerState<CropScreen> {
     );
   }
 
-  Widget _buildBottomBar(SwColors sw, AppLocalizations l10n) {
-    return Container(
-      decoration: BoxDecoration(
-        color: sw.bgSurface,
-        border: Border(top: BorderSide(color: sw.borderSubtle)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: SwSpace.s16,
-            vertical: SwSpace.s12,
-          ),
-          child: Wrap(
-            spacing: SwSpace.s12,
-            runSpacing: SwSpace.s8,
-            alignment: WrapAlignment.center,
-            children: [
-              DropdownButton<CropPaper>(
-                value: _paper,
-                items: [
-                  for (final paper in CropPaper.values)
-                    DropdownMenuItem(value: paper, child: Text(switch (paper) {
-                      CropPaper.auto => l10n.captureRatioAuto,
-                      CropPaper.a4Portrait => l10n.captureRatioA4Portrait,
-                      CropPaper.a4Landscape => l10n.captureRatioA4Landscape,
-                      CropPaper.letterPortrait => l10n.captureRatioLetterPortrait,
-                      CropPaper.letterLandscape => l10n.captureRatioLetterLandscape,
-                      CropPaper.id1Portrait => l10n.captureRatioId1Portrait,
-                      CropPaper.id1Landscape => l10n.captureRatioId1Landscape,
-                    })),
-                ],
-                onChanged: (value) => setState(() => _paper = value ?? _paper),
-              ),
-              OutlinedButton.icon(
-                onPressed: _detecting ? null : _runAutoDetect,
-                icon: _detecting
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(LucideIcons.scan, size: 18),
-                label: Text(l10n.captureCropAuto),
-              ),
-              OutlinedButton.icon(
-                onPressed: _selectWholePage,
-                icon: const Icon(LucideIcons.maximize2, size: 18),
-                label: Text(l10n.captureCropWhole),
-              ),
-              TextButton(
-                onPressed: () => Navigator.of(context).pop<ScanQuad?>(null),
-                child: Text(l10n.commonCancel),
-              ),
+  Widget _buildControls(AppLocalizations l10n) {
+    return Wrap(
+      spacing: SwSpace.s12,
+      runSpacing: SwSpace.s8,
+      alignment: WrapAlignment.center,
+      children: [
+        SizedBox(
+          width: 328,
+          child: DropdownButton<CropPaper>(
+            value: _paper,
+            isExpanded: true,
+            itemHeight: null,
+            // Keep the corners the user saw when opening the ratio menu.
+            onTap: () => _selectionRevision++,
+            items: [
+              for (final paper in CropPaper.values)
+                DropdownMenuItem(
+                  value: paper,
+                  child: Text(switch (paper) {
+                    CropPaper.auto => l10n.captureRatioAuto,
+                    CropPaper.a4Portrait => l10n.captureRatioA4Portrait,
+                    CropPaper.a4Landscape => l10n.captureRatioA4Landscape,
+                    CropPaper.letterPortrait => l10n.captureRatioLetterPortrait,
+                    CropPaper.letterLandscape =>
+                      l10n.captureRatioLetterLandscape,
+                    CropPaper.id1Portrait => l10n.captureRatioId1Portrait,
+                    CropPaper.id1Landscape => l10n.captureRatioId1Landscape,
+                  }),
+                ),
             ],
+            onChanged: (value) => setState(() => _paper = value ?? _paper),
           ),
         ),
-      ),
+        OutlinedButton.icon(
+          onPressed: _detecting ? null : _runAutoDetect,
+          icon: _detecting
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(LucideIcons.scan, size: 18),
+          label: Text(l10n.captureCropAuto),
+        ),
+        OutlinedButton.icon(
+          onPressed: _selectWholePage,
+          icon: const Icon(LucideIcons.maximize2, size: 18),
+          label: Text(l10n.captureCropWhole),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop<ScanQuad?>(null),
+          child: Text(l10n.commonCancel),
+        ),
+      ],
     );
   }
 }
@@ -623,10 +679,7 @@ class _MagnifierPainter extends CustomPainter {
 
     canvas.save();
     canvas.clipPath(clipPath);
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()..color = backgroundColor,
-    );
+    canvas.drawRect(Offset.zero & size, Paint()..color = backgroundColor);
 
     final img = image;
     // Show a normalised window of span 0.24 around the dragged point (~2.5-3x zoom).
@@ -665,9 +718,9 @@ class _MagnifierPainter extends CustomPainter {
       }
 
       Offset mapQuadPoint(ScanPoint p) => Offset(
-            (p.x * imgW - fullSrc.left) * (size.width / fullSrc.width),
-            (p.y * imgH - fullSrc.top) * (size.height / fullSrc.height),
-          );
+        (p.x * imgW - fullSrc.left) * (size.width / fullSrc.width),
+        (p.y * imgH - fullSrc.top) * (size.height / fullSrc.height),
+      );
 
       final zoomedQuad = Path()
         ..moveTo(mapQuadPoint(quad.tl).dx, mapQuadPoint(quad.tl).dy)

@@ -7,10 +7,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:scanworkshop/engine/rust_scan_engine.dart';
 import 'package:scanworkshop/engine/scan_engine.dart';
+import 'package:scanworkshop/features/capture/page_crop.dart';
 import 'package:scanworkshop/src/rust/frb_generated.dart';
 
 void main() {
-  test('known dimensions rectify all 24 evaluation photos within one percent', () async {
+  test('known dimensions and automatic policy on 24 labelled pages', () async {
     await RustLib.init(
       externalLibrary: ExternalLibrary.open(
         Platform.environment['SCANWORKSHOP_TEST_LIB']!,
@@ -30,6 +31,8 @@ void main() {
     const engine = RustScanEngine();
     final auto = <double>[];
     final locked = <double>[];
+    final accepted = <double>[];
+    final working = p.join(temp.path, 'working.jpg');
     for (final sample in samples) {
       final truth = jsonDecode(await File(sample.path).readAsString());
       final image = p.join(dir.path, truth['image'] as String);
@@ -56,14 +59,50 @@ void main() {
         (lock ? locked : auto).add(error);
         if (lock) expect(error, lessThan(1), reason: p.basename(sample.path));
       }
+      // The app fits the orientation-normalised working JPEG, not the input.
+      final source = await engine.importImage(
+        inputPath: image,
+        outputPath: working,
+      );
+      final draft = await draftFromStill(engine, working, ScanFilter.original);
+      final output = await engine.renderPage(
+        inputPath: working,
+        outputPath: p.join(temp.path, 'policy.jpg'),
+        recipe: draft.toRecipe(),
+      );
+      final action = draft.suggestedCrop != null
+          ? 'suggested'
+          : draft.cropReview!.name;
+      double? error;
+      if (draft.quad == fullQuad) {
+        expect(draft.toRecipe().quad, isNull);
+        expect((output.width, output.height), (source.width, source.height));
+      } else {
+        error = (output.width / output.height / reference - 1).abs() * 100;
+        accepted.add(error);
+        expect(error, lessThanOrEqualTo(2), reason: p.basename(sample.path));
+      }
+      // ignore: avoid_print
+      print(
+        'policy ${p.basename(sample.path).substring(0, 2)} $action ${error ?? '-'}',
+      );
     }
-    for (final result in [('auto', auto), ('locked', locked)]) {
+    expect(
+      accepted,
+      isNotEmpty,
+      reason: 'Keeping every full frame is not correction.',
+    );
+    for (final result in [
+      ('direct', auto),
+      ('locked', locked),
+      ('policy', accepted),
+    ]) {
       final sorted = result.$2..sort();
       final mean = sorted.reduce((a, b) => a + b) / sorted.length;
       // ignore: avoid_print
       print(
-        '${result.$1} mean=${mean.toStringAsFixed(3)}% worst=${sorted.last.toStringAsFixed(3)}%',
+        '${result.$1} n=${sorted.length} mean=${mean.toStringAsFixed(3)}% worst=${sorted.last.toStringAsFixed(3)}%',
       );
     }
-  });
+  }, timeout: const Timeout(Duration(minutes: 3)));
 }

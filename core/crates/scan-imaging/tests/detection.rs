@@ -58,6 +58,196 @@ fn no_page_and_invalid_previews() {
 }
 
 #[test]
+fn printed_panel_is_not_the_page_even_with_a_hidden_corner() {
+    for (desk, bow) in [(213, 0), (66, 0), (66, 10)] {
+        let image = RgbImage::from_fn(360, 560, |x, y| {
+            let curve = (bow as f32 * ((x as f32 - 40.0) / 280.0 * std::f32::consts::PI).sin())
+                .round() as u32;
+            let v = if x < 116 && y > 415 {
+                151
+            } else if !(40..320).contains(&x) || !(80 + curve..480 - curve).contains(&y) {
+                desk
+            } else if (62..298).contains(&x) && (146..349).contains(&y) {
+                63
+            } else if (65..291).contains(&x)
+                && ((365..415).contains(&y) && y % 12 < 3 || (115..120).contains(&y))
+            {
+                42
+            } else {
+                226
+            };
+            image::Rgb([v; 3])
+        });
+        let y = image
+            .as_raw()
+            .iter()
+            .step_by(3)
+            .copied()
+            .collect::<Vec<_>>();
+        let options = DetectOptions::default();
+        for detection in [
+            detect_document(&image, &options),
+            detect_document_luma(&y, 360, 560, 360, &options),
+        ] {
+            if bow == 0 && desk == 66 {
+                assert!(detection.is_some(), "Enough straight edge remains");
+            }
+            if let Some(d) = detection {
+                let corners = [(40., 80.), (320., 80.), (320., 480.), (40., 480.)];
+                for (p, (x, y)) in d.quad.points().iter().zip(corners) {
+                    assert!(
+                        p.distance(&Point::new(x, y)) < 7.0,
+                        "desk={desk}, bow={bow}: {d:?}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn keep_a_dark_card_but_not_an_illustration_surrounded_by_print() {
+    for printed in [false, true] {
+        let image = RgbImage::from_fn(320, 480, |x, y| {
+            let panel = (50..270).contains(&x) && (116..339).contains(&y);
+            let line = printed && (32..288).contains(&x) && y % 13 < 3 && (55..420).contains(&y);
+            image::Rgb([if panel || line { 55 } else { 238 }; 3])
+        });
+        let result = detect_document(&image, &DetectOptions::default());
+        if printed {
+            assert!(result.is_none(), "Would discard print: {result:?}");
+        } else {
+            assert!(result.unwrap().quad.tl.distance(&Point::new(50., 116.)) < 3.);
+        }
+    }
+}
+
+#[test]
+fn a_rejected_illustration_can_have_a_fainter_enclosing_page() {
+    let image = RgbImage::from_fn(540, 960, |x, y| {
+        let value = if !(54..483).contains(&x) || !(171..784).contains(&y) {
+            209
+        } else if (82..458).contains(&x) && (259..568).contains(&y) {
+            61
+        } else if (108..414).contains(&x) && x % 19 < 14 && y == 616 {
+            115
+        } else {
+            222
+        };
+        image::Rgb([value; 3])
+    });
+    let luma: Vec<_> = image.pixels().map(|p| p[0]).collect();
+    let options = DetectOptions::default();
+    for detection in [
+        detect_document(&image, &options),
+        detect_document_luma(&luma, 540, 960, 540, &options),
+    ] {
+        let result = detection.expect("four outer edges are visible");
+        let corners = [(54., 171.), (483., 171.), (483., 784.), (54., 784.)];
+        for (p, (x, y)) in result.quad.points().iter().zip(corners) {
+            assert!(p.distance(&Point::new(x, y)) < 4., "{result:?}");
+        }
+    }
+}
+
+#[test]
+fn a_caption_cannot_replace_an_out_of_frame_page_edge() {
+    for solid in [true, false] {
+        let image = RgbImage::from_fn(540, 960, |x, y| {
+            let panel = (82..458).contains(&x) && (259..568).contains(&y);
+            let folio = (241..250).contains(&x) && (744..753).contains(&y);
+            let caption = if solid {
+                (66..470).contains(&x) && (620..634).contains(&y)
+            } else {
+                (74..474).contains(&x) && (x - 74) % 40 < 28 && (620..628).contains(&y)
+            };
+            let value = if !(54..483).contains(&x) || y < 171 {
+                209
+            } else if panel {
+                61
+            } else if caption {
+                68
+            } else if folio {
+                54
+            } else {
+                222
+            };
+            image::Rgb([value; 3])
+        });
+        let result = detect_document(&image, &DetectOptions::default());
+        assert!(result.is_none(), "Would cut off the folio: {result:?}");
+    }
+}
+
+#[test]
+fn a_rule_on_plain_paper_does_not_end_the_page() {
+    let options = DetectOptions::default();
+    for desk in [68, 209] {
+        for bottom in [784, 960] {
+            for covered in [false, true] {
+                let image = RgbImage::from_fn(540, 960, |x, y| {
+                    let value = if covered && x < 110 && (575..810).contains(&y) {
+                        147
+                    } else if !(54..483).contains(&x) || !(171..bottom).contains(&y) {
+                        desk
+                    } else if (66..470).contains(&x) && (620..634).contains(&y)
+                        || (241..250).contains(&x) && (744..753).contains(&y)
+                    {
+                        68
+                    } else {
+                        222
+                    };
+                    image::Rgb([value; 3])
+                });
+                let luma: Vec<_> = image.pixels().map(|p| p[0]).collect();
+                for result in [
+                    detect_document(&image, &options),
+                    detect_document_luma(&luma, 540, 960, 540, &options),
+                ] {
+                    if bottom == 960 {
+                        assert!(result.is_none(), "Missing edge: {result:?}");
+                    } else if let Some(d) = result {
+                        assert!((d.quad.bl.y - 784.).abs() < 5., "{d:?}");
+                        assert!((d.quad.br.y - 784.).abs() < 5., "{d:?}");
+                    } else {
+                        assert!(covered, "Unobstructed paper on desk {desk}");
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn an_isolated_caption_or_folio_outside_a_dark_panel_is_not_empty_paper() {
+    for folio in [false, true] {
+        let image = RgbImage::from_fn(540, 960, |x, y| {
+            let panel = (82..458).contains(&x) && (259..568).contains(&y);
+            let page_number = (251..258).contains(&x) && (735..745).contains(&y);
+            let caption = (108..414).contains(&x) && x % 19 < 14 && y == 616;
+            let value = if panel {
+                61
+            } else if folio && page_number {
+                75
+            } else if !folio && caption {
+                130
+            } else {
+                225
+            };
+            image::Rgb([value; 3])
+        });
+        let luma: Vec<_> = image.pixels().map(|p| p[0]).collect();
+        let options = DetectOptions::default();
+        for detection in [
+            detect_document(&image, &options),
+            detect_document_luma(&luma, 540, 960, 540, &options),
+        ] {
+            assert!(detection.is_none(), "folio={folio}, crop={detection:?}");
+        }
+    }
+}
+
+#[test]
 fn padded_luma_matches_rgb() {
     let (img, _) = scene(14, 641, 479, true);
     let opt = DetectOptions::default();

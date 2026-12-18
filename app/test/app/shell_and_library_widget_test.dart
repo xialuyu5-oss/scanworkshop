@@ -252,6 +252,7 @@ void main() {
         PageDraft(
           sourcePath: await writeSampleImage('replacement.jpg'),
           rotation: ScanRotation.deg90,
+          filter: ScanFilter.enhance,
         ),
       );
       expect(await File(opened.sourcePath).exists(), isFalse);

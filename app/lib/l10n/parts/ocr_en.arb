@@ -7,7 +7,6 @@
   "ocrCopyAll": "Copy all",
   "ocrCopiedPage": "Page text copied",
   "ocrCopiedAll": "All text copied",
-  "ocrExportTxt": "Export TXT",
   "ocrEmptyPage": "No text has been recognised on this page",
   "ocrNoModelsTitle": "This build has no recognition models",
   "ocrNoModelsBody": "This build does not include the text recognition models, so text cannot be recognised.",

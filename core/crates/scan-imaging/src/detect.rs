@@ -24,7 +24,7 @@ impl Default for DetectOptions {
 pub struct Detection {
     /// Ordered corners in the original image's pixel coordinates.
     pub quad: Quad,
-    /// Edge support and contrast, in the range 0 through 1.
+    /// Edge support and contrast, capped by the weakest straight fit (0..=1).
     pub confidence: f32,
 }
 
@@ -68,6 +68,14 @@ impl Line {
         (self.nx * other.nx + self.ny * other.ny).abs()
     }
 
+    fn outside(self, panel: Quad) -> bool {
+        let distances = panel
+            .points()
+            .map(|p| p.x * self.nx + p.y * self.ny - self.rho);
+        distances.iter().all(|&d| d > EDGE_HALF_SPAN)
+            || distances.iter().all(|&d| d < -EDGE_HALF_SPAN)
+    }
+
     fn intersect(self, other: Self) -> Point {
         let det = self.nx * other.ny - self.ny * other.nx;
         Point::new(
@@ -88,6 +96,7 @@ const EDGE_HALF_SPAN: f32 = 4.5;
 // Saturate sustained paper-to-desk contrast before stronger ink or shadows
 // can dominate the ranking. Bright paper on a light surface can differ by <22.
 const EDGE_CONTRAST: f32 = 16.0;
+const SIDE_PROBES: usize = 48;
 
 impl Plane {
     fn sampled(
@@ -137,7 +146,7 @@ impl Plane {
         self.data[iy * self.w + ix] as f32
     }
 
-    fn lines(&self) -> Vec<Line> {
+    fn outline(&self, min_area: f32) -> Option<Detection> {
         const ANGLES: usize = 90;
         let normals: Vec<_> = (0..ANGLES)
             .map(|i| (i as f32 * PI / ANGLES as f32).sin_cos())
@@ -151,8 +160,8 @@ impl Plane {
                 let gx = self.data[i + 1] as i32 - self.data[i - 1] as i32;
                 let gy = self.data[i + self.w] as i32 - self.data[i - self.w] as i32;
                 let magnitude = gx.abs() + gy.abs();
-                // After smoothing, pale paper and desk boundaries can be below 12.
-                if magnitude < 8 {
+                // A pale page can have a much weaker gradient than its illustrations.
+                if magnitude < 6 {
                     continue;
                 }
                 let angle = ((gy as f32).atan2(gx as f32) * ANGLES as f32 / PI).round() as i32;
@@ -175,11 +184,29 @@ impl Plane {
             }
         }
         peaks.sort_unstable_by(|a, b| b.cmp(a));
+        let ranked = peaks.iter().map(|&(_, a, r)| {
+            let (ny, nx) = normals[a];
+            Line {
+                nx,
+                ny,
+                rho: (r * 2) as f32 - radius as f32,
+            }
+        });
+        let best = self.best_outline(ranked.clone(), min_area, None)?;
+        if !self.cuts_print(best.quad) {
+            return Some(best);
+        }
+        // Exclude the illustration before suppressing nearby lines: a strong
+        // tilted line through the panel can mask a faint, straight paper edge.
+        let outer = ranked.filter(|line| line.outside(best.quad));
+        self.best_outline(outer, min_area, Some(best.quad))
+            .filter(|d| !self.cuts_print(d.quad))
+    }
+
+    fn distinct_lines(&self, ranked: impl Iterator<Item = Line>) -> Vec<Line> {
         let center = (self.w as f32 * 0.5, self.h as f32 * 0.5);
         let mut lines: Vec<Line> = Vec::new();
-        for (_, a, r) in peaks {
-            let (ny, nx) = normals[a];
-            let rho = (r * 2) as f32 - radius as f32;
+        for Line { nx, ny, rho } in ranked {
             let centered = rho - nx * center.0 - ny * center.1;
             if lines.iter().any(|l| {
                 let dot = l.nx * nx + l.ny * ny;
@@ -244,8 +271,124 @@ impl Plane {
         sum / 8.0
     }
 
-    fn outline(&self, min_area: f32) -> Option<Detection> {
-        let lines = self.lines();
+    // Look for a short dark stroke with light paper on BOTH sides. A shadow
+    // or the outer edge of the sheet normally has just one light shoulder.
+    fn outside_stroke(&self, x: f32, y: f32, nx: f32, ny: f32) -> f32 {
+        let mut strongest = 0.0_f32;
+        for r in 6..self.w.min(self.h) / 2 {
+            let u = x + nx * r as f32;
+            let v = y + ny * r as f32;
+            if u < 0.0 || v < 0.0 || u >= self.w as f32 || v >= self.h as f32 {
+                break;
+            }
+            let before = self.at(u - 4.0 * nx, v - 4.0 * ny);
+            let after = self.at(u + 4.0 * nx, v + 4.0 * ny);
+            if before.max(after) < 155.0 {
+                break;
+            }
+            let paper = before.min(after);
+            if paper >= 155.0 {
+                strongest = strongest.max(paper - self.at(u, v));
+            }
+        }
+        strongest
+    }
+
+    // Probe beyond the proposed cut for ink on light paper. Contrast alone
+    // would also reject a real dark card on a plain light desk.
+    fn cuts_print(&self, quad: Quad) -> bool {
+        let points = quad.points();
+        let depth = (self.w.min(self.h) / 4).min(96);
+        for side in 0..4 {
+            let a = points[side];
+            let b = points[(side + 1) % 4];
+            let (dx, dy) = (b.x - a.x, b.y - a.y);
+            let len = a.distance(&b);
+            let (nx, ny) = (dy / len, -dx / len);
+            let mut printed = 0;
+            let mut light_surround = 0;
+            let mut dark_inside = 0;
+            let mut paper_beyond = 0;
+            for i in 0..16 {
+                let t = (i as f32 + 0.5) / 16.0;
+                let x = a.x + t * dx;
+                let y = a.y + t * dy;
+                let paper = self.at(x + nx * EDGE_HALF_SPAN, y + ny * EDGE_HALF_SPAN);
+                let inside = self.at(x - nx * EDGE_HALF_SPAN, y - ny * EDGE_HALF_SPAN);
+                if inside - paper >= EDGE_CONTRAST * 0.5 {
+                    let far = self.at(x + nx * 4.0 * EDGE_HALF_SPAN, y + ny * 4.0 * EDGE_HALF_SPAN);
+                    if far - paper > 0.6 * (inside - paper) {
+                        paper_beyond += 1;
+                    }
+                }
+                if paper < 155.0 {
+                    continue;
+                }
+                light_surround += 1;
+                if paper - inside >= EDGE_CONTRAST {
+                    dark_inside += 1;
+                }
+                let mut strokes = 0;
+                let mut ink = false;
+                for r in 6..depth {
+                    let u = x + nx * r as f32;
+                    let v = y + ny * r as f32;
+                    if u < 0.0 || v < 0.0 || u >= self.w as f32 || v >= self.h as f32 {
+                        break;
+                    }
+                    let delta = paper - self.at(u, v);
+                    if delta > 38.0 {
+                        ink = true;
+                    } else if ink && delta < 18.0 {
+                        ink = false;
+                        strokes += 1;
+                        if strokes == 2 {
+                            break;
+                        }
+                    }
+                }
+                printed += strokes;
+            }
+            if printed >= 15 || (light_surround >= 12 && printed >= 11) {
+                return true;
+            }
+            // A printed rule can win even without an illustration. Require both
+            // paper beyond the stripe and a side continuing past a corner:
+            // textured desks can produce either signal on their own.
+            if paper_beyond > 8
+                && (self.edge_continuation(points[(side + 3) % 4], a, 1.0) > 0.25
+                    || self.edge_continuation(b, points[(side + 2) % 4], 1.0) > 0.25)
+            {
+                return true;
+            }
+            // A single caption can be fainter than the repeated-ink threshold,
+            // and a page number can fall between all sixteen rays. Only scan
+            // densely for dark panels, not for bright pages on textured desks.
+            if light_surround >= 12 && dark_inside >= 8 {
+                let samples = len.ceil() as usize;
+                let mut faint = 0;
+                let mut dark_run = 0;
+                for i in 0..samples {
+                    let t = (i as f32 + 0.5) / samples as f32;
+                    let contrast = self.outside_stroke(a.x + t * dx, a.y + t * dy, nx, ny);
+                    faint += usize::from(contrast >= 16.0);
+                    dark_run = if contrast >= 60.0 { dark_run + 1 } else { 0 };
+                    if dark_run >= 3 || faint >= (samples / 8).max(8) {
+                        return true;
+                    }
+                }
+            }
+        }
+        false
+    }
+
+    fn best_outline(
+        &self,
+        ranked: impl Iterator<Item = Line>,
+        min_area: f32,
+        panel: Option<Quad>,
+    ) -> Option<Detection> {
+        let lines = self.distinct_lines(ranked);
         let mut pairs = Vec::new();
         for (i, &a) in lines.iter().enumerate() {
             for &b in &lines[i + 1..] {
@@ -310,13 +453,28 @@ impl Plane {
                         .map(|j| self.edge_continuation(p[j], p[(j + 1) % 4], sign))
                         .fold(0.0, f32::max);
                     score *= 1.0 - 0.25 * continuation;
-                    if score > best_score {
-                        best_score = score;
-                        best = Some(Detection {
-                            quad: Quad::from_unordered(p),
-                            confidence,
-                        });
+                    if score <= best_score {
+                        continue;
                     }
+                    let quad = Quad::from_unordered(p);
+                    if let Some(panel) = panel {
+                        // A caption can masquerade as the missing bottom edge.
+                        // Require four strong sides that stop at the corners.
+                        if worst < 0.75 || continuation > 0.25 {
+                            continue;
+                        }
+                        // No selected line crosses the panel, so testing one
+                        // panel corner suffices to exclude disjoint boxes.
+                        let outer = quad.points();
+                        if !(0..4).all(|i| {
+                            let (a, b) = (outer[i], outer[(i + 1) % 4]);
+                            (b.x - a.x) * (panel.tl.y - a.y) > (b.y - a.y) * (panel.tl.x - a.x)
+                        }) {
+                            continue;
+                        }
+                    }
+                    best_score = score;
+                    best = Some(Detection { quad, confidence });
                 }
             }
         }
@@ -324,7 +482,12 @@ impl Plane {
     }
 }
 
-fn refine_side(a: Point, b: Point, radius: f32, sample: &impl Fn(f32, f32) -> f32) -> Line {
+fn refine_side(
+    a: Point,
+    b: Point,
+    radius: f32,
+    sample: &impl Fn(f32, f32) -> f32,
+) -> Option<(Line, usize)> {
     let len = a.distance(&b);
     let (tx, ty) = ((b.x - a.x) / len, (b.y - a.y) / len);
     let (nx, ny) = (-ty, tx);
@@ -333,8 +496,8 @@ fn refine_side(a: Point, b: Point, radius: f32, sample: &impl Fn(f32, f32) -> f3
     let step = (radius / 16.0).max(0.5);
     let count = (radius / step).ceil() as i32;
     let mut hits = Vec::new();
-    for i in 0..48 {
-        let t = (i as f32 + 0.5) / 48.0;
+    for i in 0..SIDE_PROBES {
+        let t = (i as f32 + 0.5) / SIDE_PROBES as f32;
         let (x, y) = (a.x + t * (b.x - a.x), a.y + t * (b.y - a.y));
         let mut peak = 5.0;
         let mut offset = 0.0;
@@ -368,17 +531,21 @@ fn refine_side(a: Point, b: Point, radius: f32, sample: &impl Fn(f32, f32) -> f3
     };
     let (slope, offset) = fit(&hits);
     hits.retain(|&(t, r)| (r - offset - slope * t).abs() <= (radius * 0.35).max(1.5));
-    let (slope, offset) = if hits.len() >= 12 {
-        fit(&hits)
-    } else {
-        (0.0, 0.0)
-    };
-    let (nx, ny) = (nx - slope * tx, ny - slope * ty);
-    Line {
-        nx,
-        ny,
-        rho: nx * (a.x + b.x) * 0.5 + ny * (a.y + b.y) * 0.5 + offset,
+    // Intersect the visible straight sections, not the edge of the occluder.
+    // Never extrapolate an entire side from a small cluster of aligned ink.
+    if hits.len() * 3 < SIDE_PROBES * 2 {
+        return None;
     }
+    let (slope, offset) = fit(&hits);
+    let (nx, ny) = (nx - slope * tx, ny - slope * ty);
+    Some((
+        Line {
+            nx,
+            ny,
+            rho: nx * (a.x + b.x) * 0.5 + ny * (a.y + b.y) * 0.5 + offset,
+        },
+        hits.len(),
+    ))
 }
 
 fn detect(
@@ -415,19 +582,27 @@ fn detect(
             (y.round() as u32).min(height - 1),
         ) as f32
     };
-    let sides = std::array::from_fn::<_, 4, _>(|i| {
-        refine_side(source[i], source[(i + 1) % 4], 4.0 * sx.max(sy), &sample)
-    });
-    let refined = std::array::from_fn(|i| sides[(i + 3) % 4].intersect(sides[i]));
-    let points = if refined
+    let scale = sx.max(sy);
+    let fit = |i: usize| refine_side(source[i], source[(i + 1) % 4], 4.0 * scale, &sample);
+    let fits = [fit(0)?, fit(1)?, fit(2)?, fit(3)?];
+    let sides = fits.map(|(line, _)| line);
+    let visible = fits.map(|(_, count)| count);
+    let points = std::array::from_fn(|i| sides[(i + 3) % 4].intersect(sides[i]));
+    if !points
         .iter()
         .zip(source)
-        .all(|(a, b)| a.distance(&b) < 10.0 * sx.max(sy))
+        .all(|(a, b)| a.distance(&b) < 10.0 * scale)
     {
-        refined
-    } else {
-        source
-    };
+        return None;
+    }
+    // Two weak opposite sides are typical of a bowed sheet. Two adjacent
+    // gaps can share a hidden corner, provided the other sides are strong.
+    if (0..2).any(|i| visible[i].max(visible[i + 2]) * 5 < SIDE_PROBES * 4) {
+        return None;
+    }
+    detection.confidence = detection
+        .confidence
+        .min(*visible.iter().min()? as f32 / SIDE_PROBES as f32);
     detection.quad = Quad::from_unordered(points.map(|p| {
         Point::new(
             p.x.clamp(0.0, (width - 1) as f32),

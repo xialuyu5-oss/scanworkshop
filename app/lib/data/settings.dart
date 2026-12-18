@@ -72,7 +72,7 @@ class AppSettings {
   const AppSettings({
     this.language = AppLanguage.system,
     this.themeMode = ThemeMode.system,
-    this.defaultFilter = ScanFilter.enhance,
+    this.defaultFilter = ScanFilter.original,
     this.captureResolution = CaptureResolution.standard,
     this.jpegQuality = PageJpegQuality.standard,
     this.defaultPdfPageSize = PdfPageSize.a4,
@@ -156,7 +156,7 @@ AppSettings _parseSettings(Map<String, String> map) {
         ThemeMode.system,
     defaultFilter:
         _enumByName(ScanFilter.values, map[SettingKeys.defaultFilter]) ??
-            ScanFilter.enhance,
+            const AppSettings().defaultFilter,
     captureResolution: _enumByName(
           CaptureResolution.values,
           map[SettingKeys.captureResolution],
@@ -192,7 +192,7 @@ Map<String, String> _backupValues(AppSettings settings) => {
 };
 
 /// Reads local preferences and, on Android, restores or refreshes the
-/// backup copy containing only known enum and boolean values.
+/// versioned backup of known enum and boolean values.
 Future<AppSettings> readSettingsFromDb(
   AppDatabase db, {
   File? backupFile,
@@ -208,9 +208,19 @@ Future<AppSettings> readSettingsFromDb(
     if (file == null) return settings;
 
     try {
-      if (rows.isEmpty && await file.exists()) {
+      // An existing library can have no settings if every default was kept.
+      if (rows.isEmpty &&
+          await file.exists() &&
+          await (db.select(db.documents)..limit(1)).getSingleOrNull() == null &&
+          await (db.select(db.folders)..limit(1)).getSingleOrNull() == null) {
         final json = jsonDecode(await file.readAsString());
         if (json is Map<String, dynamic>) {
+          // Old backups wrote "enhance" even when the user chose no filter.
+          // Never apply this migration to an existing database.
+          if (!json.containsKey('version') &&
+              json[SettingKeys.defaultFilter] == ScanFilter.enhance.name) {
+            json.remove(SettingKeys.defaultFilter);
+          }
           settings = _parseSettings({
             for (final entry in json.entries)
               if (entry.value is String) entry.key: entry.value as String,
@@ -226,7 +236,7 @@ Future<AppSettings> readSettingsFromDb(
       // Only the complete, atomically replaced file is eligible for backup.
       final pending = File('${file.path}.tmp');
       await pending.writeAsString(
-        jsonEncode(_backupValues(settings)),
+        jsonEncode({'version': 2, ..._backupValues(settings)}),
         flush: true,
       );
       await pending.rename(file.path);

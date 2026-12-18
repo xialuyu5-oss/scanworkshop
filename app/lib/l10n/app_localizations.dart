@@ -136,6 +136,12 @@ abstract class AppLocalizations {
   /// **'旋转'**
   String get captureActionRotate;
 
+  /// No description provided for @captureAlternatePreview.
+  ///
+  /// In zh, this message translates to:
+  /// **'黑屏时使用实时灰度取景'**
+  String get captureAlternatePreview;
+
   /// No description provided for @captureApplyAll.
   ///
   /// In zh, this message translates to:
@@ -147,6 +153,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'已应用到全部 {count} 页'**
   String captureApplyAllDone(int count);
+
+  /// No description provided for @captureAutoCropped.
+  ///
+  /// In zh, this message translates to:
+  /// **'已自动裁切，点按调整'**
+  String get captureAutoCropped;
+
+  /// No description provided for @captureBackToCrop.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回裁切'**
+  String get captureBackToCrop;
 
   /// No description provided for @captureBrightness.
   ///
@@ -183,6 +201,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'拍摄失败，请重试'**
   String get captureCaptureFailed;
+
+  /// No description provided for @captureCheckEdges.
+  ///
+  /// In zh, this message translates to:
+  /// **'已补全边框，点按核对'**
+  String get captureCheckEdges;
 
   /// No description provided for @captureContrast.
   ///
@@ -283,8 +307,32 @@ abstract class AppLocalizations {
   /// No description provided for @captureDoneCount.
   ///
   /// In zh, this message translates to:
-  /// **'完成 ({count})'**
+  /// **'复核（{count}）'**
   String captureDoneCount(int count);
+
+  /// No description provided for @captureExposureBrighter.
+  ///
+  /// In zh, this message translates to:
+  /// **'提高曝光'**
+  String get captureExposureBrighter;
+
+  /// No description provided for @captureExposureDarker.
+  ///
+  /// In zh, this message translates to:
+  /// **'降低曝光'**
+  String get captureExposureDarker;
+
+  /// No description provided for @captureExposureNormal.
+  ///
+  /// In zh, this message translates to:
+  /// **'标准曝光'**
+  String get captureExposureNormal;
+
+  /// No description provided for @captureExposureUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'此相机无法调整到该曝光值'**
+  String get captureExposureUnavailable;
 
   /// No description provided for @captureFilterBlackWhite.
   ///
@@ -334,6 +382,18 @@ abstract class AppLocalizations {
   /// **'常亮补光'**
   String get captureFlashTorch;
 
+  /// No description provided for @captureFrameLost.
+  ///
+  /// In zh, this message translates to:
+  /// **'灰度画面已中断'**
+  String get captureFrameLost;
+
+  /// No description provided for @captureFullImage.
+  ///
+  /// In zh, this message translates to:
+  /// **'已保留整图，点按裁切'**
+  String get captureFullImage;
+
   /// No description provided for @captureHintCapturing.
   ///
   /// In zh, this message translates to:
@@ -346,11 +406,41 @@ abstract class AppLocalizations {
   /// **'保持稳定，即将自动拍摄'**
   String get captureHintHoldStill;
 
+  /// No description provided for @captureHintInferred.
+  ///
+  /// In zh, this message translates to:
+  /// **'已补全边框。正文被挡请重拍'**
+  String get captureHintInferred;
+
+  /// No description provided for @captureHintNext.
+  ///
+  /// In zh, this message translates to:
+  /// **'已收好，可继续拍下一张'**
+  String get captureHintNext;
+
   /// No description provided for @captureHintPoint.
   ///
   /// In zh, this message translates to:
   /// **'对准纸张或文档'**
   String get captureHintPoint;
+
+  /// No description provided for @captureHintReview.
+  ///
+  /// In zh, this message translates to:
+  /// **'已保留整图。缺边或挡字请重拍'**
+  String get captureHintReview;
+
+  /// No description provided for @captureHintTilt.
+  ///
+  /// In zh, this message translates to:
+  /// **'斜拍已保留整图。正对纸面拍更准'**
+  String get captureHintTilt;
+
+  /// No description provided for @captureImportFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'照片已拍下，但导入失败。要用这张照片重试吗？'**
+  String get captureImportFailed;
 
   /// No description provided for @captureImportingProgress.
   ///
@@ -376,6 +466,12 @@ abstract class AppLocalizations {
   /// **'查看已拍摄的 {count} 页'**
   String captureLastPageTooltip(int count);
 
+  /// No description provided for @captureManualFallback.
+  ///
+  /// In zh, this message translates to:
+  /// **'实时找边不可用，请手动拍摄'**
+  String get captureManualFallback;
+
   /// No description provided for @captureModeAuto.
   ///
   /// In zh, this message translates to:
@@ -393,6 +489,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'切换自动或手动拍摄'**
   String get captureModeTooltip;
+
+  /// No description provided for @captureNativePreview.
+  ///
+  /// In zh, this message translates to:
+  /// **'切回普通取景'**
+  String get captureNativePreview;
 
   /// No description provided for @captureNextPage.
   ///
@@ -412,6 +514,12 @@ abstract class AppLocalizations {
   /// **'未检测到可用相机'**
   String get captureNoCameraTitle;
 
+  /// No description provided for @captureNoFrame.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有收到灰度画面'**
+  String get captureNoFrame;
+
   /// No description provided for @capturePageCounter.
   ///
   /// In zh, this message translates to:
@@ -429,6 +537,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'需要相机权限'**
   String get capturePermissionTitle;
+
+  /// No description provided for @capturePreviewPaused.
+  ///
+  /// In zh, this message translates to:
+  /// **'取景已暂停，回到应用后会自动恢复。'**
+  String get capturePreviewPaused;
 
   /// No description provided for @capturePreviousPage.
   ///
@@ -478,6 +592,12 @@ abstract class AppLocalizations {
   /// **'美式信纸 · 纵向'**
   String get captureRatioLetterPortrait;
 
+  /// No description provided for @captureRatioWarning.
+  ///
+  /// In zh, this message translates to:
+  /// **'斜拍时，自动估算可能拉伸页面。知道纸张尺寸就选对应比例，不确定可以选「整页」保留原图。'**
+  String get captureRatioWarning;
+
   /// No description provided for @captureResetAdjust.
   ///
   /// In zh, this message translates to:
@@ -490,6 +610,12 @@ abstract class AppLocalizations {
   /// **'预览与调整'**
   String get captureReviewTitle;
 
+  /// No description provided for @captureSetProportions.
+  ///
+  /// In zh, this message translates to:
+  /// **'已保留整图，点按选择纸张比例'**
+  String get captureSetProportions;
+
   /// No description provided for @captureShutterTooltip.
   ///
   /// In zh, this message translates to:
@@ -501,6 +627,30 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'拍摄文档'**
   String get captureTitle;
+
+  /// No description provided for @captureTooDark.
+  ///
+  /// In zh, this message translates to:
+  /// **'画面过暗，请检查镜头或补光'**
+  String get captureTooDark;
+
+  /// No description provided for @captureUseEstimate.
+  ///
+  /// In zh, this message translates to:
+  /// **'仍用估算比例'**
+  String get captureUseEstimate;
+
+  /// No description provided for @captureViewfinderOptions.
+  ///
+  /// In zh, this message translates to:
+  /// **'取景与曝光选项'**
+  String get captureViewfinderOptions;
+
+  /// No description provided for @captureWaitingFrame.
+  ///
+  /// In zh, this message translates to:
+  /// **'等待相机画面…'**
+  String get captureWaitingFrame;
 
   /// No description provided for @commonBack.
   ///
@@ -856,18 +1006,6 @@ abstract class AppLocalizations {
   /// **'每页保存为一张 JPG 图片'**
   String get exportFormatJpgDesc;
 
-  /// No description provided for @exportFormatLongImage.
-  ///
-  /// In zh, this message translates to:
-  /// **'长图'**
-  String get exportFormatLongImage;
-
-  /// No description provided for @exportFormatLongImageDesc.
-  ///
-  /// In zh, this message translates to:
-  /// **'全部页面纵向居中拼成一张长图'**
-  String get exportFormatLongImageDesc;
-
   /// No description provided for @exportFormatPdf.
   ///
   /// In zh, this message translates to:
@@ -892,18 +1030,6 @@ abstract class AppLocalizations {
   /// **'每页保存为一张无损 PNG 图片'**
   String get exportFormatPngDesc;
 
-  /// No description provided for @exportFormatTxt.
-  ///
-  /// In zh, this message translates to:
-  /// **'TXT'**
-  String get exportFormatTxt;
-
-  /// No description provided for @exportFormatTxtDesc.
-  ///
-  /// In zh, this message translates to:
-  /// **'导出识别出的文字'**
-  String get exportFormatTxtDesc;
-
   /// No description provided for @exportIncludeTextLayer.
   ///
   /// In zh, this message translates to:
@@ -915,24 +1041,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'请输入文件名'**
   String get exportInvalidFileName;
-
-  /// No description provided for @exportLongImageEncoding.
-  ///
-  /// In zh, this message translates to:
-  /// **'长图编码'**
-  String get exportLongImageEncoding;
-
-  /// No description provided for @exportLongImageJpg.
-  ///
-  /// In zh, this message translates to:
-  /// **'JPG（推荐）'**
-  String get exportLongImageJpg;
-
-  /// No description provided for @exportLongImagePng.
-  ///
-  /// In zh, this message translates to:
-  /// **'PNG（无损）'**
-  String get exportLongImagePng;
 
   /// No description provided for @exportNoWatermark.
   ///
@@ -969,6 +1077,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'保存到文件'**
   String get exportSaveToFile;
+
+  /// No description provided for @exportSaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存'**
+  String get exportSaved;
 
   /// No description provided for @exportShare.
   ///
@@ -1191,12 +1305,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'本页还没有识别出的文字'**
   String get ocrEmptyPage;
-
-  /// No description provided for @ocrExportTxt.
-  ///
-  /// In zh, this message translates to:
-  /// **'导出 TXT'**
-  String get ocrExportTxt;
 
   /// No description provided for @ocrFailed.
   ///
@@ -1539,12 +1647,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'设置'**
   String get shellNavSettings;
-
-  /// No description provided for @shellNavTools.
-  ///
-  /// In zh, this message translates to:
-  /// **'工具'**
-  String get shellNavTools;
 
   /// No description provided for @shellNewFolder.
   ///

@@ -28,12 +28,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get captureActionRotate => 'Rotate';
 
   @override
+  String get captureAlternatePreview =>
+      'Use live greyscale if preview is black';
+
+  @override
   String get captureApplyAll => 'Apply to all pages';
 
   @override
   String captureApplyAllDone(int count) {
     return 'Applied to all $count pages';
   }
+
+  @override
+  String get captureAutoCropped => 'Auto-cropped. Tap to adjust.';
+
+  @override
+  String get captureBackToCrop => 'Back to crop';
 
   @override
   String get captureBrightness => 'Brightness';
@@ -54,6 +64,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get captureCaptureFailed => 'Capture failed. Please try again.';
+
+  @override
+  String get captureCheckEdges => 'Edges estimated. Tap to check.';
 
   @override
   String get captureContrast => 'Contrast';
@@ -106,8 +119,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String captureDoneCount(int count) {
-    return 'Done ($count)';
+    return 'Review ($count)';
   }
+
+  @override
+  String get captureExposureBrighter => 'Raise exposure';
+
+  @override
+  String get captureExposureDarker => 'Lower exposure';
+
+  @override
+  String get captureExposureNormal => 'Normal exposure';
+
+  @override
+  String get captureExposureUnavailable =>
+      'This camera cannot use that exposure setting';
 
   @override
   String get captureFilterBlackWhite => 'Black & white';
@@ -134,13 +160,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String get captureFlashTorch => 'Torch on';
 
   @override
+  String get captureFrameLost => 'Greyscale preview interrupted';
+
+  @override
+  String get captureFullImage => 'Full image kept. Tap to crop.';
+
+  @override
   String get captureHintCapturing => 'Capturing…';
 
   @override
   String get captureHintHoldStill => 'Hold still';
 
   @override
+  String get captureHintInferred =>
+      'Edges estimated. Retake if text is covered.';
+
+  @override
+  String get captureHintNext => 'Page captured. Scan the next sheet.';
+
+  @override
   String get captureHintPoint => 'Point at a document';
+
+  @override
+  String get captureHintReview =>
+      'Full image kept. Retake if text is cut off or covered.';
+
+  @override
+  String get captureHintTilt =>
+      'Full image kept. Shoot straight on for better proportions.';
+
+  @override
+  String get captureImportFailed =>
+      'Could not import this photo. Try again with the same shot?';
 
   @override
   String captureImportingProgress(int current, int total) {
@@ -159,6 +210,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get captureManualFallback =>
+      'Live edges unavailable. Use the shutter.';
+
+  @override
   String get captureModeAuto => 'Auto';
 
   @override
@@ -168,6 +223,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get captureModeTooltip => 'Switch auto or manual capture';
 
   @override
+  String get captureNativePreview => 'Use normal preview';
+
+  @override
   String get captureNextPage => 'Next page';
 
   @override
@@ -175,6 +233,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get captureNoCameraTitle => 'No camera available';
+
+  @override
+  String get captureNoFrame => 'No greyscale image received';
 
   @override
   String capturePageCounter(int current, int total) {
@@ -187,6 +248,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get capturePermissionTitle => 'Camera permission needed';
+
+  @override
+  String get capturePreviewPaused =>
+      'Camera paused. Return to the app to resume.';
 
   @override
   String get capturePreviousPage => 'Previous page';
@@ -213,16 +278,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get captureRatioLetterPortrait => 'US Letter · portrait';
 
   @override
+  String get captureRatioWarning =>
+      'The camera angle makes the proportions hard to estimate. To avoid stretching the page, choose its paper size or keep the whole photo.';
+
+  @override
   String get captureResetAdjust => 'Reset';
 
   @override
   String get captureReviewTitle => 'Review';
 
   @override
+  String get captureSetProportions =>
+      'Full image kept. Tap to set proportions.';
+
+  @override
   String get captureShutterTooltip => 'Capture page';
 
   @override
   String get captureTitle => 'Scan documents';
+
+  @override
+  String get captureTooDark => 'Very dark. Check the lens or add light.';
+
+  @override
+  String get captureUseEstimate => 'Use estimate';
+
+  @override
+  String get captureViewfinderOptions => 'Viewfinder and exposure options';
+
+  @override
+  String get captureWaitingFrame => 'Waiting for camera image…';
 
   @override
   String get commonBack => 'Back';
@@ -425,13 +510,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportFormatJpgDesc => 'Save each page as a JPG image';
 
   @override
-  String get exportFormatLongImage => 'Long';
-
-  @override
-  String get exportFormatLongImageDesc =>
-      'Stitch all pages vertically into one centred long image';
-
-  @override
   String get exportFormatPdf => 'PDF';
 
   @override
@@ -444,26 +522,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportFormatPngDesc => 'Save each page as a lossless PNG image';
 
   @override
-  String get exportFormatTxt => 'TXT';
-
-  @override
-  String get exportFormatTxtDesc => 'Export the recognised text';
-
-  @override
   String get exportIncludeTextLayer =>
       'Include text layer (searchable, copyable)';
 
   @override
   String get exportInvalidFileName => 'Enter a file name';
-
-  @override
-  String get exportLongImageEncoding => 'Long image format';
-
-  @override
-  String get exportLongImageJpg => 'JPG (recommended)';
-
-  @override
-  String get exportLongImagePng => 'PNG (lossless)';
 
   @override
   String get exportNoWatermark => 'No watermark';
@@ -500,6 +563,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get exportSaveToFile => 'Save to file';
+
+  @override
+  String get exportSaved => 'Saved';
 
   @override
   String get exportShare => 'Share';
@@ -631,9 +697,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ocrEmptyPage => 'No text has been recognised on this page';
-
-  @override
-  String get ocrExportTxt => 'Export TXT';
 
   @override
   String get ocrFailed => 'Text recognition did not finish. Try again.';
@@ -824,9 +887,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shellNavSettings => 'Settings';
-
-  @override
-  String get shellNavTools => 'Tools';
 
   @override
   String get shellNewFolder => 'New folder';

@@ -5,7 +5,7 @@ import 'export_sheet.dart';
 
 /// Entry point of the export feature. Signature is a contract.
 ///
-/// Shows the export sheet (PDF / searchable PDF / JPEG / text, page size,
+/// Shows the export sheet (PDF / searchable PDF / JPEG / PNG, page size,
 /// quality) for the document with [documentId] and performs the export.
 Future<void> showExportSheet(
   BuildContext context, {
@@ -16,6 +16,12 @@ Future<void> showExportSheet(
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => Dialog(
+        // Reveal the focused field against the final keyboard viewport.
+        insetAnimationDuration: Duration.zero,
+        insetPadding: const EdgeInsets.symmetric(
+          horizontal: SwSpace.s24,
+          vertical: SwSpace.s8,
+        ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560, maxHeight: 720),
           child: ExportSheet(documentId: documentId),
@@ -28,6 +34,8 @@ Future<void> showExportSheet(
   await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: false,
     builder: (sheetContext) => Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,

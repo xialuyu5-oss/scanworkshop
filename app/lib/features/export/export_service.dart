@@ -3,16 +3,16 @@ import 'dart:io';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
 import '../../data/document_repository.dart';
 import '../../engine/engine_provider.dart';
 import '../../engine/scan_engine.dart';
 import '../ocr/ocr_service.dart';
+import 'export_workspace.dart';
 
 /// Factory for the temporary directory exports are first written to.
 final exportTempDirectoryProvider = Provider<Future<Directory> Function()>(
-  (ref) => getTemporaryDirectory,
+  (ref) => exportTempRoot,
 );
 
 /// Provides the document export service.
@@ -26,14 +26,9 @@ final exportServiceProvider = Provider<ExportService>((ref) {
 });
 
 /// Output formats supported by the export sheet.
-enum ExportFormat {
-  pdf,
-  jpg,
-  png,
-}
+enum ExportFormat { pdf, jpg, png }
 
-/// Export size / compression preset shared across PDF, JPG, PNG and long-image
-/// exports.
+/// Export size / compression preset shared across PDF, JPG and PNG exports.
 enum ExportCompression {
   /// Keep stored dimensions and JPEG encoding untouched where possible.
   original(maxLongEdge: null, jpegQuality: null),
@@ -80,6 +75,7 @@ class ExportResult {
     required this.title,
     required this.format,
     this.verifyBeforeDelivery,
+    this.workspace,
   });
 
   final List<ExportFile> files;
@@ -90,6 +86,9 @@ class ExportResult {
 
   /// Rechecks the exported pages after a platform dialog or other delay.
   final Future<void> Function()? verifyBeforeDelivery;
+
+  /// Only service-generated files have a staging area to release.
+  final ExportWorkspace? workspace;
 }
 
 /// Removes path separators and other characters that are invalid in file names.
@@ -120,7 +119,7 @@ String formatPdfCreationDate(DateTime value) {
       '$sign${two(hours)}\'${two(minutes)}\'';
 }
 
-/// Builds PDF, JPG, PNG, long-image and TXT exports in the temporary directory.
+/// Builds PDF, JPG and PNG exports in the temporary directory.
 class ExportService {
   ExportService({
     required ScanEngine engine,
@@ -162,8 +161,8 @@ class ExportService {
       onProgress: onProgress,
     );
     final baseName = _baseName(fileName, 'pdf');
-    return _writeExport(document, ExportFormat.pdf, (directory) async {
-      final outputPath = p.join(directory.path, '$baseName.pdf');
+    return _writeExport(document, ExportFormat.pdf, (workspace) async {
+      final outputPath = await workspace.reserve('$baseName.pdf');
 
       final pages = document.pages
           .map(
@@ -235,14 +234,14 @@ class ExportService {
     final extension = isJpg ? 'jpg' : 'png';
     final baseName = _baseName(fileName, extension);
     return _writeExport(document, isJpg ? ExportFormat.jpg : ExportFormat.png, (
-      directory,
+      workspace,
     ) async {
       final files = <ExportFile>[];
       for (var i = 0; i < document.pages.length; i++) {
         final page = document.pages[i];
         final name =
             '${baseName}_${(i + 1).toString().padLeft(3, '0')}.$extension';
-        final path = p.join(directory.path, name);
+        final path = await workspace.reserve(name);
         if (isJpg && compression == ExportCompression.original) {
           await File(page.pagePath).copy(path);
         } else {
@@ -259,7 +258,6 @@ class ExportService {
       return files;
     });
   }
-
 
   Future<DocumentDetail> _documentWithOptionalRecognition(
     int documentId, {
@@ -295,21 +293,20 @@ class ExportService {
   Future<ExportResult> _writeExport(
     DocumentDetail document,
     ExportFormat format,
-    Future<List<ExportFile>> Function(Directory directory) write,
+    Future<List<ExportFile>> Function(ExportWorkspace workspace) write,
   ) async {
     final tempRoot = await _tempDirectoryProvider();
-    final directory = await tempRoot.createTemp('scanworkshop_export_');
-    // The directory belongs to this operation, including partial encoder output.
+    final workspace = await ExportWorkspace.create(tempRoot);
     Future<T> discardOnFailure<T>(Future<T> Function() action) async {
       try {
         return await action();
       } catch (_) {
-        if (await directory.exists()) await directory.delete(recursive: true);
+        await workspace.release();
         rethrow;
       }
     }
 
-    final files = await discardOnFailure(() => write(directory));
+    final files = await discardOnFailure(() => write(workspace));
     Future<void> verify() => discardOnFailure(() async {
       await _requireSamePages(document);
     });
@@ -321,6 +318,7 @@ class ExportService {
       title: document.title,
       format: format,
       verifyBeforeDelivery: verify,
+      workspace: workspace,
     );
   }
 

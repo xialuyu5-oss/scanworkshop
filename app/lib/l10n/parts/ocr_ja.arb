@@ -7,7 +7,6 @@
   "ocrCopyAll": "すべてコピー",
   "ocrCopiedPage": "ページの文字をコピーしました",
   "ocrCopiedAll": "すべての文字をコピーしました",
-  "ocrExportTxt": "TXT を書き出す",
   "ocrEmptyPage": "このページではまだ文字が認識されていません",
   "ocrNoModelsTitle": "このビルドには認識モデルがありません",
   "ocrNoModelsBody": "このビルドには文字認識モデルが含まれていないため、文字を認識できません。",

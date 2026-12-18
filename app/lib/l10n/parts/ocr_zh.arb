@@ -9,7 +9,6 @@
   "ocrCopyAll": "复制全部",
   "ocrCopiedPage": "已复制本页文字",
   "ocrCopiedAll": "已复制全部文字",
-  "ocrExportTxt": "导出 TXT",
   "ocrEmptyPage": "本页还没有识别出的文字",
   "ocrNoModelsTitle": "此版本没有识别模型",
   "ocrNoModelsBody": "当前构建未包含文字识别模型，无法识别文字。",

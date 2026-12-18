@@ -77,8 +77,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   final LinkedHashMap<_RenderCacheKey, Uint8List> _previewCache =
       LinkedHashMap();
   final Set<_RenderCacheKey> _inFlightPreviews = {};
-  final LinkedHashMap<_RenderCacheKey, Uint8List> _thumbCache =
-      LinkedHashMap();
+  final LinkedHashMap<_RenderCacheKey, Uint8List> _thumbCache = LinkedHashMap();
   final Set<_RenderCacheKey> _inFlightThumbs = {};
 
   // Coalesce rapid slider updates so only one render is active per page.
@@ -180,7 +179,9 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     try {
       final proxyPath = await _ensureProxy(draft.sourcePath);
       if (!mounted) return;
-      final bytes = await ref.read(scanEngineProvider).renderPreview(
+      final bytes = await ref
+          .read(scanEngineProvider)
+          .renderPreview(
             inputPath: proxyPath,
             recipe: recipe,
             maxLongEdge: _previewMaxLongEdge,
@@ -207,7 +208,9 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       try {
         final proxyPath = await _ensureProxy(draft.sourcePath);
         if (!mounted) return;
-        final bytes = await ref.read(scanEngineProvider).renderPreview(
+        final bytes = await ref
+            .read(scanEngineProvider)
+            .renderPreview(
               inputPath: proxyPath,
               recipe: recipe,
               maxLongEdge: _thumbMaxLongEdge,
@@ -253,9 +256,9 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   }
 
   Uint8List? _cachedThumbFor(PageDraft draft, ScanFilter filter) {
-    final recipe = draft.copyWith(filter: filter).toRecipe(
-          maxLongEdge: _thumbMaxLongEdge,
-        );
+    final recipe = draft
+        .copyWith(filter: filter)
+        .toRecipe(maxLongEdge: _thumbMaxLongEdge);
     final key = _RenderCacheKey(draft.sourcePath, recipe);
     return _thumbCache[key];
   }
@@ -289,7 +292,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       MaterialPageRoute<ScanQuad>(
         builder: (_) => CropScreen(
           sourcePath: current.sourcePath,
-          initialQuad: current.quad,
+          initialQuad: current.suggestedCrop ?? current.quad,
           initialPaper: paper,
           onPaperConfirmed: (value) => paper = value,
         ),
@@ -464,6 +467,30 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     );
   }
 
+  Widget _cropNotice(AppLocalizations l10n) {
+    final review = _currentDraft.cropReview;
+    if (review == null) return const SizedBox.shrink();
+    return Semantics(
+      liveRegion: true,
+      child: TextButton.icon(
+        onPressed: _openCrop,
+        icon: Icon(
+          review == CropReview.automatic
+              ? LucideIcons.crop
+              : LucideIcons.scanLine,
+          size: 18,
+        ),
+        label: Text(switch (review) {
+          CropReview.automatic => l10n.captureAutoCropped,
+          CropReview.inferred => l10n.captureCheckEdges,
+          CropReview.fullImage when _currentDraft.suggestedCrop != null =>
+            l10n.captureSetProportions,
+          CropReview.fullImage => l10n.captureFullImage,
+        }, textAlign: TextAlign.center),
+      ),
+    );
+  }
+
   Widget _buildCompactBody(
     BuildContext context,
     SwColors sw,
@@ -472,6 +499,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     return Column(
       children: [
         Expanded(child: _buildPagePager(context, sw, l10n, showArrows: false)),
+        _cropNotice(l10n),
         Container(
           decoration: BoxDecoration(
             color: sw.bgSurface,
@@ -528,6 +556,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
               Expanded(
                 child: _buildPagePager(context, sw, l10n, showArrows: true),
               ),
+              _cropNotice(l10n),
               Container(
                 decoration: BoxDecoration(
                   color: sw.bgSurface,
@@ -657,8 +686,9 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
             child: IconButton.filledTonal(
               tooltip: l10n.captureNextPage,
               constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-              onPressed:
-                  _currentIndex < _drafts.length - 1 ? () => _stepPage(1) : null,
+              onPressed: _currentIndex < _drafts.length - 1
+                  ? () => _stepPage(1)
+                  : null,
               icon: const Icon(LucideIcons.chevronRight),
             ),
           ),
@@ -848,9 +878,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
         vertical: SwSpace.s8,
       ),
       child: Row(
-        children: [
-          for (final action in actions) Expanded(child: action),
-        ],
+        children: [for (final action in actions) Expanded(child: action)],
       ),
     );
   }

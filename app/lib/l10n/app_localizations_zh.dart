@@ -28,12 +28,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get captureActionRotate => '旋转';
 
   @override
+  String get captureAlternatePreview => '黑屏时使用实时灰度取景';
+
+  @override
   String get captureApplyAll => '应用到全部页面';
 
   @override
   String captureApplyAllDone(int count) {
     return '已应用到全部 $count 页';
   }
+
+  @override
+  String get captureAutoCropped => '已自动裁切，点按调整';
+
+  @override
+  String get captureBackToCrop => '返回裁切';
 
   @override
   String get captureBrightness => '亮度';
@@ -52,6 +61,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get captureCaptureFailed => '拍摄失败，请重试';
+
+  @override
+  String get captureCheckEdges => '已补全边框，点按核对';
 
   @override
   String get captureContrast => '对比度';
@@ -103,8 +115,20 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String captureDoneCount(int count) {
-    return '完成 ($count)';
+    return '复核（$count）';
   }
+
+  @override
+  String get captureExposureBrighter => '提高曝光';
+
+  @override
+  String get captureExposureDarker => '降低曝光';
+
+  @override
+  String get captureExposureNormal => '标准曝光';
+
+  @override
+  String get captureExposureUnavailable => '此相机无法调整到该曝光值';
 
   @override
   String get captureFilterBlackWhite => '黑白';
@@ -131,13 +155,34 @@ class AppLocalizationsZh extends AppLocalizations {
   String get captureFlashTorch => '常亮补光';
 
   @override
+  String get captureFrameLost => '灰度画面已中断';
+
+  @override
+  String get captureFullImage => '已保留整图，点按裁切';
+
+  @override
   String get captureHintCapturing => '正在拍摄…';
 
   @override
   String get captureHintHoldStill => '保持稳定，即将自动拍摄';
 
   @override
+  String get captureHintInferred => '已补全边框。正文被挡请重拍';
+
+  @override
+  String get captureHintNext => '已收好，可继续拍下一张';
+
+  @override
   String get captureHintPoint => '对准纸张或文档';
+
+  @override
+  String get captureHintReview => '已保留整图。缺边或挡字请重拍';
+
+  @override
+  String get captureHintTilt => '斜拍已保留整图。正对纸面拍更准';
+
+  @override
+  String get captureImportFailed => '照片已拍下，但导入失败。要用这张照片重试吗？';
 
   @override
   String captureImportingProgress(int current, int total) {
@@ -156,6 +201,9 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get captureManualFallback => '实时找边不可用，请手动拍摄';
+
+  @override
   String get captureModeAuto => '自动拍摄';
 
   @override
@@ -163,6 +211,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get captureModeTooltip => '切换自动或手动拍摄';
+
+  @override
+  String get captureNativePreview => '切回普通取景';
 
   @override
   String get captureNextPage => '下一页';
@@ -174,6 +225,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get captureNoCameraTitle => '未检测到可用相机';
 
   @override
+  String get captureNoFrame => '没有收到灰度画面';
+
+  @override
   String capturePageCounter(int current, int total) {
     return '$current / $total';
   }
@@ -183,6 +237,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get capturePermissionTitle => '需要相机权限';
+
+  @override
+  String get capturePreviewPaused => '取景已暂停，回到应用后会自动恢复。';
 
   @override
   String get capturePreviousPage => '上一页';
@@ -209,16 +266,35 @@ class AppLocalizationsZh extends AppLocalizations {
   String get captureRatioLetterPortrait => '美式信纸 · 纵向';
 
   @override
+  String get captureRatioWarning =>
+      '斜拍时，自动估算可能拉伸页面。知道纸张尺寸就选对应比例，不确定可以选「整页」保留原图。';
+
+  @override
   String get captureResetAdjust => '重置';
 
   @override
   String get captureReviewTitle => '预览与调整';
 
   @override
+  String get captureSetProportions => '已保留整图，点按选择纸张比例';
+
+  @override
   String get captureShutterTooltip => '拍摄一页';
 
   @override
   String get captureTitle => '拍摄文档';
+
+  @override
+  String get captureTooDark => '画面过暗，请检查镜头或补光';
+
+  @override
+  String get captureUseEstimate => '仍用估算比例';
+
+  @override
+  String get captureViewfinderOptions => '取景与曝光选项';
+
+  @override
+  String get captureWaitingFrame => '等待相机画面…';
 
   @override
   String get commonBack => '返回';
@@ -406,12 +482,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get exportFormatJpgDesc => '每页保存为一张 JPG 图片';
 
   @override
-  String get exportFormatLongImage => '长图';
-
-  @override
-  String get exportFormatLongImageDesc => '全部页面纵向居中拼成一张长图';
-
-  @override
   String get exportFormatPdf => 'PDF';
 
   @override
@@ -424,25 +494,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get exportFormatPngDesc => '每页保存为一张无损 PNG 图片';
 
   @override
-  String get exportFormatTxt => 'TXT';
-
-  @override
-  String get exportFormatTxtDesc => '导出识别出的文字';
-
-  @override
   String get exportIncludeTextLayer => '包含文字层（可搜索、可复制）';
 
   @override
   String get exportInvalidFileName => '请输入文件名';
-
-  @override
-  String get exportLongImageEncoding => '长图编码';
-
-  @override
-  String get exportLongImageJpg => 'JPG（推荐）';
-
-  @override
-  String get exportLongImagePng => 'PNG（无损）';
 
   @override
   String get exportNoWatermark => '不加水印';
@@ -467,6 +522,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get exportSaveToFile => '保存到文件';
+
+  @override
+  String get exportSaved => '已保存';
 
   @override
   String get exportShare => '分享';
@@ -588,9 +646,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get ocrEmptyPage => '本页还没有识别出的文字';
-
-  @override
-  String get ocrExportTxt => '导出 TXT';
 
   @override
   String get ocrFailed => '文字识别没有完成，请重试';
@@ -777,9 +832,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get shellNavSettings => '设置';
-
-  @override
-  String get shellNavTools => '工具';
 
   @override
   String get shellNewFolder => '新建文件夹';

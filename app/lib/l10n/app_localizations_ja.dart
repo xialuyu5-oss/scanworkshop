@@ -28,12 +28,21 @@ class AppLocalizationsJa extends AppLocalizations {
   String get captureActionRotate => '回転';
 
   @override
+  String get captureAlternatePreview => '画面が暗い場合はグレー表示を使用';
+
+  @override
   String get captureApplyAll => 'すべてのページに適用';
 
   @override
   String captureApplyAllDone(int count) {
     return 'すべての $count ページに適用しました';
   }
+
+  @override
+  String get captureAutoCropped => '自動で切り抜きました。タップで調整';
+
+  @override
+  String get captureBackToCrop => '切り抜きに戻る';
 
   @override
   String get captureBrightness => '明るさ';
@@ -52,6 +61,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get captureCaptureFailed => '撮影に失敗しました。もう一度お試しください。';
+
+  @override
+  String get captureCheckEdges => '輪郭を補いました。タップで確認';
 
   @override
   String get captureContrast => 'コントラスト';
@@ -103,8 +115,20 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String captureDoneCount(int count) {
-    return '完了 ($count)';
+    return '確認（$count）';
   }
+
+  @override
+  String get captureExposureBrighter => '露出を上げる';
+
+  @override
+  String get captureExposureDarker => '露出を下げる';
+
+  @override
+  String get captureExposureNormal => '標準露出';
+
+  @override
+  String get captureExposureUnavailable => 'このカメラでは指定の露出に変更できません';
 
   @override
   String get captureFilterBlackWhite => '白黒';
@@ -131,13 +155,34 @@ class AppLocalizationsJa extends AppLocalizations {
   String get captureFlashTorch => 'ライト点灯';
 
   @override
+  String get captureFrameLost => 'グレーの映像が途切れました';
+
+  @override
+  String get captureFullImage => '画像全体を保持。タップで切り抜き';
+
+  @override
   String get captureHintCapturing => '撮影中…';
 
   @override
   String get captureHintHoldStill => '動かさずにお待ちください';
 
   @override
+  String get captureHintInferred => '輪郭を補いました。文字が隠れていたら再撮影してください';
+
+  @override
+  String get captureHintNext => '撮影しました。次の用紙を撮影できます';
+
+  @override
   String get captureHintPoint => '書類にカメラを向けてください';
+
+  @override
+  String get captureHintReview => '画像全体を保持。見切れや文字の隠れがあれば再撮影してください';
+
+  @override
+  String get captureHintTilt => '画像全体を保持。紙面の正面から撮るとより正確です';
+
+  @override
+  String get captureImportFailed => '写真を取り込めませんでした。同じ写真でもう一度試しますか？';
 
   @override
   String captureImportingProgress(int current, int total) {
@@ -156,6 +201,9 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get captureManualFallback => '輪郭を検出できません。手動で撮影してください';
+
+  @override
   String get captureModeAuto => '自動';
 
   @override
@@ -163,6 +211,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get captureModeTooltip => '自動・手動撮影を切り替え';
+
+  @override
+  String get captureNativePreview => '通常のプレビューに戻す';
 
   @override
   String get captureNextPage => '次のページ';
@@ -174,6 +225,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get captureNoCameraTitle => 'カメラが見つかりません';
 
   @override
+  String get captureNoFrame => 'グレーの映像を受信できません';
+
+  @override
   String capturePageCounter(int current, int total) {
     return '$current / $total';
   }
@@ -183,6 +237,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get capturePermissionTitle => 'カメラの権限が必要です';
+
+  @override
+  String get capturePreviewPaused => '撮影を一時停止しました。アプリに戻ると再開します。';
 
   @override
   String get capturePreviousPage => '前のページ';
@@ -209,16 +266,35 @@ class AppLocalizationsJa extends AppLocalizations {
   String get captureRatioLetterPortrait => 'レター · 縦';
 
   @override
+  String get captureRatioWarning =>
+      '斜めから撮影したため、自動推定ではページが伸びることがあります。用紙サイズを選ぶか、写真全体を残してください。';
+
+  @override
   String get captureResetAdjust => 'リセット';
 
   @override
   String get captureReviewTitle => '確認と調整';
 
   @override
+  String get captureSetProportions => '画像全体を保持。タップで用紙の縦横比を選択';
+
+  @override
   String get captureShutterTooltip => 'ページを撮影';
 
   @override
   String get captureTitle => '書類を撮影';
+
+  @override
+  String get captureTooDark => '暗すぎます。レンズや照明を確認してください';
+
+  @override
+  String get captureUseEstimate => '推定値を使う';
+
+  @override
+  String get captureViewfinderOptions => 'プレビューと露出の設定';
+
+  @override
+  String get captureWaitingFrame => 'カメラ映像を待っています…';
 
   @override
   String get commonBack => '戻る';
@@ -406,12 +482,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get exportFormatJpgDesc => '各ページを JPG 画像として保存します';
 
   @override
-  String get exportFormatLongImage => '長画像';
-
-  @override
-  String get exportFormatLongImageDesc => 'すべてのページを縦に中央揃えで 1 枚の長い画像に結合します';
-
-  @override
   String get exportFormatPdf => 'PDF';
 
   @override
@@ -424,25 +494,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get exportFormatPngDesc => '各ページを可逆 PNG 画像として保存します';
 
   @override
-  String get exportFormatTxt => 'TXT';
-
-  @override
-  String get exportFormatTxtDesc => '認識した文字を書き出します';
-
-  @override
   String get exportIncludeTextLayer => 'テキストレイヤーを含める（検索・コピー可）';
 
   @override
   String get exportInvalidFileName => 'ファイル名を入力してください';
-
-  @override
-  String get exportLongImageEncoding => '長画像の形式';
-
-  @override
-  String get exportLongImageJpg => 'JPG（推奨）';
-
-  @override
-  String get exportLongImagePng => 'PNG（可逆）';
 
   @override
   String get exportNoWatermark => '透かしなし';
@@ -467,6 +522,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get exportSaveToFile => 'ファイルに保存';
+
+  @override
+  String get exportSaved => '保存済み';
 
   @override
   String get exportShare => '共有';
@@ -588,9 +646,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get ocrEmptyPage => 'このページではまだ文字が認識されていません';
-
-  @override
-  String get ocrExportTxt => 'TXT を書き出す';
 
   @override
   String get ocrFailed => '文字認識を完了できませんでした。もう一度お試しください。';
@@ -777,9 +832,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get shellNavSettings => '設定';
-
-  @override
-  String get shellNavTools => 'ツール';
 
   @override
   String get shellNewFolder => '新規フォルダ';

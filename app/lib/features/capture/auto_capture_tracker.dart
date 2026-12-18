@@ -1,10 +1,11 @@
 import 'dart:math' as math;
 
 import '../../engine/scan_engine.dart';
+import 'frame_signature.dart';
 
 /// Current state of the automatic capture detector.
 enum AutoCaptureStatus {
-  /// Waiting for a confident document outline.
+  /// Waiting for paper edges or clear print.
   searching,
 
   /// A document is detected and staying still; waiting for [AutoCaptureTracker.holdDuration].
@@ -34,11 +35,9 @@ class AutoCaptureUpdate {
 
 /// Plain-Dart stability tracker that decides when auto capture should fire.
 ///
-/// Triggers once when detection confidence is at least [minConfidence] and
-/// every corner stays within [maxCornerDrift] of the frame diagonal for
-/// [holdDuration]. After firing, it stays in cooldown until the page leaves
-/// (no valid detection for [rearmAbsentDuration]) or moves by at least
-/// [rearmMoveThreshold] of the frame diagonal.
+/// Track the scene and its edges separately. A page can sit still while the
+/// detector jumps between the paper and an illustration. That can earn a
+/// shutter after a longer hold, but never permission to crop.
 class AutoCaptureTracker {
   AutoCaptureTracker({
     this.minConfidence = 0.6,
@@ -54,7 +53,7 @@ class AutoCaptureTracker {
   /// Maximum corner displacement as a fraction of the frame diagonal (`sqrt(2)`).
   final double maxCornerDrift;
 
-  /// How long corners must remain stable before triggering capture.
+  /// Minimum hold for a steady page with reliable edges.
   final Duration holdDuration;
 
   /// Corner movement fraction of the frame diagonal that re-arms auto capture.
@@ -64,9 +63,43 @@ class AutoCaptureTracker {
   final Duration rearmAbsentDuration;
 
   ScanQuad? _anchorQuad;
+  ScanQuad? _latestQuad;
+  DateTime? _edgesSince;
+  bool _edgesDisagreed = false;
+  DateTime? _lastSample;
+  FrameSignature? _lastFrame;
+  FrameSignature? _anchorFrame;
   DateTime? _stableSince;
   ScanQuad? _capturedAnchor;
+  FrameSignature? _capturedFrame;
   DateTime? _absentSince;
+  bool _waitingForFirstOutline = false;
+  ({ScanQuad? quad, FrameSignature? frame, bool waiting})? _beforeCapture;
+
+  /// Never show a guessed or single-frame outline.
+  ScanQuad? get outline => _edgesSince == _lastSample ? null : _latestQuad;
+
+  /// No analysis at all (e.g. a manual shot) leaves the still in charge.
+  bool get conflictingEdges =>
+      _lastSample != null &&
+      (_edgesSince == null ||
+          _lastSample!.difference(_edgesSince!) < holdDuration);
+
+  /// A quick manual shot can use a matching still if the short live sequence
+  /// has been consistent throughout. Never relax the automatic shutter hold.
+  bool canConfirmEarly(DateTime now) {
+    final last = _lastSample, start = _edgesSince;
+    if (last == null ||
+        start == null ||
+        _edgesDisagreed ||
+        _lastFrame?.sharp == false) {
+      return false;
+    }
+    final age = now.difference(last);
+    return !age.isNegative &&
+        age <= const Duration(milliseconds: 350) &&
+        last.difference(start) >= const Duration(milliseconds: 300);
+  }
 
   /// Maximum corner shift between [a] and [b], expressed as a fraction of the
   /// normalised unit-square diagonal (`sqrt(2)`).
@@ -78,83 +111,110 @@ class AutoCaptureTracker {
     return maxDist / math.sqrt2;
   }
 
-  /// Feeds the latest [detection] observed at [now] and returns whether auto
-  /// capture should fire.
-  AutoCaptureUpdate update(ScanDetection? detection, DateTime now) {
-    final valid = detection != null && detection.confidence >= minConfidence;
+  static const _searching = AutoCaptureUpdate(
+    status: AutoCaptureStatus.searching,
+    shouldCapture: false,
+    progress: 0,
+  );
+  static const _cooldown = AutoCaptureUpdate(
+    status: AutoCaptureStatus.cooldown,
+    shouldCapture: false,
+    progress: 0,
+  );
 
-    if (_capturedAnchor != null) {
-      if (!valid) {
-        _absentSince ??= now;
-        if (now.difference(_absentSince!) >= rearmAbsentDuration) {
-          _capturedAnchor = null;
-          _absentSince = null;
-        }
-        return const AutoCaptureUpdate(
-          status: AutoCaptureStatus.searching,
-          shouldCapture: false,
-          progress: 0,
-        );
-      }
-
-      _absentSince = null;
-      final shift = maxCornerDriftFraction(detection.quad, _capturedAnchor!);
-      if (shift >= rearmMoveThreshold) {
-        _capturedAnchor = null;
-        _anchorQuad = detection.quad;
-        _stableSince = now;
-        return const AutoCaptureUpdate(
-          status: AutoCaptureStatus.holding,
-          shouldCapture: false,
-          progress: 0,
-        );
-      }
-
-      return const AutoCaptureUpdate(
-        status: AutoCaptureStatus.cooldown,
-        shouldCapture: false,
-        progress: 0,
-      );
+  /// [detection] must already have passed the automatic crop geometry checks.
+  /// Without a frame signature only the continuous four-edge path is available.
+  AutoCaptureUpdate update(
+    ScanDetection? detection,
+    DateTime now, {
+    FrameSignature? frame,
+    bool automatic = true,
+  }) {
+    final last = _lastSample;
+    if (last != null &&
+        (now.isBefore(last) ||
+            (frame != null &&
+                now.difference(last) > const Duration(milliseconds: 650)))) {
+      interrupt();
     }
+    _lastSample = now;
+    _lastFrame = frame;
+    final quad =
+        detection != null &&
+            detection.confidence >= minConfidence &&
+            detection.confidence <= 1
+        ? detection.quad
+        : null;
+    final moved =
+        quad == null ||
+        _anchorQuad == null ||
+        maxCornerDriftFraction(quad, _anchorQuad!) > maxCornerDrift;
+    if (moved) {
+      if (_anchorQuad != null || quad == null) _edgesDisagreed = true;
+      _anchorQuad = quad;
+      _edgesSince = quad == null ? null : now;
+    }
+    _latestQuad = quad;
+    if (!automatic) return _searching;
 
-    if (!valid) {
-      _anchorQuad = null;
+    final printed = frame?.hasPrint ?? false;
+    if (quad == null && !printed) {
       _stableSince = null;
-      return const AutoCaptureUpdate(
-        status: AutoCaptureStatus.searching,
-        shouldCapture: false,
-        progress: 0,
-      );
+      if (_capturedAnchor != null || _capturedFrame != null) {
+        // Losing just the detector on a stationary page is not a page turn.
+        final stillVisible =
+            frame != null &&
+            (frame.sharp ||
+                (_capturedFrame != null &&
+                    frame.compare(_capturedFrame!).steady));
+        _absentSince = stillVisible ? null : _absentSince ?? now;
+      }
+      return _searching;
+    }
+    if (frame != null && !frame.sharp) {
+      _stableSince = null;
+      _absentSince = null;
+      return _searching;
+    }
+    if (_waitingForFirstOutline) {
+      markCaptured(quad);
+      return _cooldown;
+    }
+    if (_absentSince != null &&
+        now.difference(_absentSince!) >= rearmAbsentDuration) {
+      _capturedAnchor = null;
+      _capturedFrame = null;
+    }
+    _absentSince = null;
+    if (_capturedAnchor != null || _capturedFrame != null) {
+      final change = frame != null && _capturedFrame != null
+          ? frame.compare(_capturedFrame!)
+          : null;
+      final shifted =
+          quad != null &&
+          _capturedAnchor != null &&
+          maxCornerDriftFraction(quad, _capturedAnchor!) >= rearmMoveThreshold;
+      // Keep the captured reference until the *new* page completes its hold.
+      // A passing hand must not unlock the old page when it moves away.
+      if (change?.newPage != true && !(shifted && (change?.moved ?? true))) {
+        _stableSince = null;
+        return _cooldown;
+      }
     }
 
-    final anchor = _anchorQuad;
-    if (anchor == null || _stableSince == null) {
-      _anchorQuad = detection.quad;
+    final steady = frame != null && _anchorFrame != null
+        ? frame.compare(_anchorFrame!).steady
+        : frame == _anchorFrame;
+    if (_stableSince == null || !steady || (moved && !printed)) {
+      _anchorFrame = frame;
       _stableSince = now;
-      return const AutoCaptureUpdate(
-        status: AutoCaptureStatus.holding,
-        shouldCapture: false,
-        progress: 0,
-      );
     }
-
-    final drift = maxCornerDriftFraction(detection.quad, anchor);
-    if (drift > maxCornerDrift) {
-      _anchorQuad = detection.quad;
-      _stableSince = now;
-      return const AutoCaptureUpdate(
-        status: AutoCaptureStatus.holding,
-        shouldCapture: false,
-        progress: 0,
-      );
-    }
-
+    final requiredHold = conflictingEdges && printed
+        ? holdDuration + const Duration(milliseconds: 400)
+        : holdDuration;
     final elapsed = now.difference(_stableSince!);
-    if (elapsed >= holdDuration) {
-      _capturedAnchor = detection.quad;
-      _absentSince = null;
-      _anchorQuad = null;
-      _stableSince = null;
+    if (elapsed >= requiredHold && (!conflictingEdges || printed)) {
+      markCaptured(conflictingEdges ? null : quad);
       return const AutoCaptureUpdate(
         status: AutoCaptureStatus.triggered,
         shouldCapture: true,
@@ -162,8 +222,8 @@ class AutoCaptureTracker {
       );
     }
 
-    final progress = holdDuration.inMicroseconds > 0
-        ? (elapsed.inMicroseconds / holdDuration.inMicroseconds).clamp(0.0, 1.0)
+    final progress = requiredHold.inMicroseconds > 0
+        ? (elapsed.inMicroseconds / requiredHold.inMicroseconds).clamp(0.0, 1.0)
         : 1.0;
     return AutoCaptureUpdate(
       status: AutoCaptureStatus.holding,
@@ -175,18 +235,52 @@ class AutoCaptureTracker {
   /// Marks [quad] as already captured (for example after a manual shutter tap)
   /// so auto capture waits for the page to leave or move before firing again.
   void markCaptured(ScanQuad? quad) {
-    _anchorQuad = null;
     _stableSince = null;
     _absentSince = null;
+    _beforeCapture = (
+      quad: _capturedAnchor,
+      frame: _capturedFrame,
+      waiting: _waitingForFirstOutline,
+    );
     _capturedAnchor = quad;
+    _capturedFrame = quad != null || _lastFrame?.hasPrint == true
+        ? _lastFrame
+        : null;
+    _waitingForFirstOutline = quad == null && _capturedFrame == null;
+  }
+
+  /// The shutter reserves a page before the camera and import have succeeded.
+  /// A failed attempt must not replace the last saved page on manual retry.
+  void finishCapture({required bool saved}) {
+    final before = _beforeCapture;
+    if (!saved && before != null) {
+      _capturedAnchor = before.quad;
+      _capturedFrame = before.frame;
+      _waitingForFirstOutline = before.waiting;
+    }
+    _beforeCapture = null;
+  }
+
+  /// Bad, late or missing frames cannot prove stability or a page change.
+  void interrupt() {
+    _anchorQuad = null;
+    _latestQuad = null;
+    _edgesSince = null;
+    _edgesDisagreed = false;
+    _lastSample = null;
+    _lastFrame = null;
+    _anchorFrame = null;
+    _stableSince = null;
+    _absentSince = null;
   }
 
   /// Clears all stability and cooldown state.
   void reset() {
-    _anchorQuad = null;
-    _stableSince = null;
+    interrupt();
+    _beforeCapture = null;
     _capturedAnchor = null;
-    _absentSince = null;
+    _capturedFrame = null;
+    _waitingForFirstOutline = false;
   }
 
   static double _distance(ScanPoint a, ScanPoint b) {

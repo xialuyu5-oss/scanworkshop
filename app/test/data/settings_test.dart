@@ -59,7 +59,7 @@ void main() {
     final defaults = container1.read(settingsProvider);
     expect(defaults.language, AppLanguage.system);
     expect(defaults.themeMode, ThemeMode.system);
-    expect(defaults.defaultFilter, ScanFilter.enhance);
+    expect(defaults.defaultFilter, ScanFilter.original);
     expect(defaults.captureResolution, CaptureResolution.standard);
     expect(defaults.jpegQuality, PageJpegQuality.standard);
     expect(defaults.defaultPdfPageSize, PdfPageSize.a4);
@@ -194,6 +194,48 @@ void main() {
     expect(engine.recordedQuality, 70);
   });
 
+  test('legacy backups do not turn the old default into a choice', () async {
+    final directory = await Directory.systemTemp.createTemp('sw_prefs_');
+    addTearDown(() => directory.delete(recursive: true));
+    final backup = File(p.join(directory.path, androidPreferencesFileName));
+    for (final (value, expected) in [
+      ('enhance', ScanFilter.original),
+      ('grayscale', ScanFilter.grayscale),
+    ]) {
+      final db = AppDatabase.inMemory();
+      addTearDown(db.close);
+      await backup.writeAsString(jsonEncode({'defaultFilter': value}));
+      final settings = await readSettingsFromDb(db, backupFile: backup);
+      expect(settings.defaultFilter, expected);
+      expect((await readSettingsFromDb(db)).defaultFilter, expected);
+    }
+  });
+
+  test('an empty settings table alone does not mean a new library', () async {
+    final db = AppDatabase.inMemory();
+    addTearDown(db.close);
+    final now = DateTime.utc(2026);
+    final page = DocumentsCompanion.insert(
+      title: 'Page',
+      createdAt: now,
+      updatedAt: now,
+    );
+    await db.into(db.documents).insert(page);
+    final directory = await Directory.systemTemp.createTemp('sw_prefs_');
+    addTearDown(() => directory.delete(recursive: true));
+    final backup = File(p.join(directory.path, androidPreferencesFileName));
+    await backup.writeAsString('{"language":"ja","defaultFilter":"enhance"}');
+    final current = await readSettingsFromDb(db, backupFile: backup);
+    expect(current.language, AppLanguage.system);
+    expect(await db.select(db.settings).get(), isEmpty);
+    expect((await db.select(db.documents).getSingle()).title, 'Page');
+  });
+
+  test('a new draft without a filter keeps the original colours', () {
+    const draft = PageDraft(sourcePath: 'new.jpg');
+    expect(draft.toRecipe().filter, ScanFilter.original);
+  });
+
   test('Android backs up typed preferences and restores them into an empty library', () async {
     final original = AppDatabase.inMemory();
     final restored = AppDatabase.inMemory();
@@ -206,6 +248,7 @@ void main() {
     final backup = File(p.join(directory.path, androidPreferencesFileName));
     for (final entry in {
       SettingKeys.language: 'ja',
+      SettingKeys.defaultFilter: 'enhance',
       SettingKeys.jpegQuality: '92',
       SettingKeys.themeMode: 'PRIVATE TITLE',
       'recentDocument': 'PRIVATE FILE PATH',
@@ -217,6 +260,7 @@ void main() {
     final settings = await readSettingsFromDb(original, backupFile: backup);
     final backupText = await backup.readAsString();
     expect(jsonDecode(backupText), {
+      'version': 2,
       'language': 'ja',
       'themeMode': 'system',
       'defaultFilter': 'enhance',

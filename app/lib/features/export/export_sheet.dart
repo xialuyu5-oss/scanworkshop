@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,6 +27,8 @@ class ExportSheet extends ConsumerStatefulWidget {
 class _ExportSheetState extends ConsumerState<ExportSheet> {
   late final Future<DocumentDetail?> _documentFuture;
   final TextEditingController _fileNameController = TextEditingController();
+  final _fileNameFocus = FocusNode();
+  final _optionsScroll = ScrollController();
 
   ExportFormat _format = ExportFormat.pdf;
   ExportCompression _compression = ExportCompression.original;
@@ -36,7 +37,7 @@ class _ExportSheetState extends ConsumerState<ExportSheet> {
   bool _busy = false;
   bool _fileNameInvalid = false;
   OcrProgress? _ocrProgress;
-  ExportResult? _result;
+  ({ExportResult file, bool saved})? _result;
   Object? _error;
 
   static const _pageSizeOrder = [
@@ -78,23 +79,41 @@ class _ExportSheetState extends ConsumerState<ExportSheet> {
   @override
   void dispose() {
     _fileNameController.dispose();
+    _fileNameFocus.dispose();
+    _optionsScroll.dispose();
     super.dispose();
+  }
+
+  void _changeOptions(VoidCallback change) {
+    setState(() {
+      change();
+      _result = null;
+      _error = null;
+    });
+  }
+
+  void _showStatus() {
+    if (_optionsScroll.hasClients && _optionsScroll.offset > 0) {
+      _optionsScroll.jumpTo(0);
+    }
   }
 
   Future<void> _runExport({required bool share}) async {
     if (_busy) return;
     final fileName = _fileNameController.text.trim();
     if (fileName.isEmpty) {
-      setState(() => _fileNameInvalid = true);
+      _changeOptions(() => _fileNameInvalid = true);
+      _showStatus();
+      _fileNameFocus.requestFocus();
       return;
     }
 
-    setState(() {
+    _fileNameFocus.unfocus();
+    _showStatus();
+    _changeOptions(() {
       _busy = true;
       _fileNameInvalid = false;
       _ocrProgress = null;
-      _result = null;
-      _error = null;
     });
 
     try {
@@ -124,22 +143,20 @@ class _ExportSheetState extends ConsumerState<ExportSheet> {
         ),
       };
 
-      final delivered = share
-          ? await ref.read(exportShareHandlerProvider)(result)
-          : await ref.read(exportSaveHandlerProvider)(result);
-      if (!mounted) return;
-      setState(() {
-        _result = result;
-        if (!delivered) {
-          // The generated files are still shown; cancelling the platform sheet
-          // or save dialog is not an export failure.
-          _error = null;
-        }
-      });
+      if (!mounted) {
+        await result.workspace?.release();
+        return;
+      }
+      setState(() => _ocrProgress = null);
+      final delivered = await deliverExport(ref, result, share: share);
+      if (mounted && delivered) {
+        setState(() => _result = (file: result, saved: !share));
+      }
     } catch (error) {
       if (mounted) setState(() => _error = error);
     } finally {
       if (mounted) {
+        if (_result != null || _error != null) _showStatus();
         setState(() {
           _busy = false;
           _ocrProgress = null;
@@ -149,10 +166,7 @@ class _ExportSheetState extends ConsumerState<ExportSheet> {
   }
 
   String _compressionDescription(AppLocalizations l10n) {
-    final isLosslessPng =
-        _format == ExportFormat.png
-        ;
-    if (isLosslessPng) {
+    if (_format == ExportFormat.png) {
       return switch (_compression) {
         ExportCompression.original => l10n.exportCompressionOriginalPngDesc,
         ExportCompression.balanced => l10n.exportCompressionBalancedPngDesc,
@@ -167,19 +181,26 @@ class _ExportSheetState extends ConsumerState<ExportSheet> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Theme(
+    // Desktop compact density subtracts 8 px even from explicit button minima.
+    data: Theme.of(context).copyWith(
+      visualDensity: VisualDensity.standard,
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+    ),
+    child: Builder(builder: _buildSheet),
+  );
+
+  Widget _buildSheet(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final c = context.sw;
     final textTheme = Theme.of(context).textTheme;
-    final isPhone = Platform.isAndroid || Platform.isIOS;
-
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
-          SwSpace.s20,
-          SwSpace.s12,
-          SwSpace.s20,
-          SwSpace.s20,
+          SwSpace.s16,
+          SwSpace.s4,
+          SwSpace.s16,
+          SwSpace.s8,
         ),
         child: FutureBuilder<DocumentDetail?>(
           future: _documentFuture,
@@ -192,63 +213,59 @@ class _ExportSheetState extends ConsumerState<ExportSheet> {
             }
             final document = snapshot.data;
             if (document == null) {
-              return Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _SheetHeader(title: l10n.exportTitle),
-                  const SizedBox(height: SwSpace.s24),
-                  Text(l10n.documentNotFound, textAlign: TextAlign.center),
-                  const SizedBox(height: SwSpace.s16),
-                  TextButton(
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    child: Text(l10n.commonClose),
-                  ),
-                ],
+              return SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _SheetHeader(title: l10n.exportTitle),
+                    const SizedBox(height: SwSpace.s24),
+                    Text(l10n.documentNotFound, textAlign: TextAlign.center),
+                    const SizedBox(height: SwSpace.s16),
+                    TextButton(
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      child: Text(l10n.commonClose),
+                    ),
+                  ],
+                ),
               );
             }
 
-            final progress = _ocrProgress;
-            final result = _result;
-            final error = _error;
-
-            return SingleChildScrollView(
+            final options = SingleChildScrollView(
+              controller: _optionsScroll,
+              padding: const EdgeInsets.only(bottom: SwSpace.s8),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _SheetHeader(title: l10n.exportTitle),
-                  const SizedBox(height: SwSpace.s8),
-                  Row(
-                    children: [
-                      Icon(
-                        LucideIcons.fileText,
-                        size: 18,
-                        color: c.contentSecondary,
-                      ),
-                      const SizedBox(width: SwSpace.s8),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              document.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: textTheme.bodyMedium,
-                            ),
-                            Text(
-                              '${l10n.exportPageCount(document.pages.length)} · ${l10n.exportNoWatermark}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: textTheme.bodySmall,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                  _SheetHeader(
+                    title: l10n.exportTitle,
+                    details:
+                        '${l10n.exportPageCount(document.pages.length)} · ${l10n.exportNoWatermark}',
                   ),
-                  const SizedBox(height: SwSpace.s20),
+                  if (_busy || _result != null || _error != null) _status(l10n),
+                  const SizedBox(height: SwSpace.s8),
+                  TextField(
+                    key: const Key('export_file_name_field'),
+                    controller: _fileNameController,
+                    focusNode: _fileNameFocus,
+                    enabled: !_busy,
+                    textInputAction: TextInputAction.done,
+                    decoration: InputDecoration(
+                      labelText: l10n.exportFileName,
+                      hintText: l10n.exportFileNameHint,
+                      errorText: _fileNameInvalid
+                          ? l10n.exportInvalidFileName
+                          : null,
+                    ),
+                    onChanged: (value) {
+                      if (_result != null ||
+                          _error != null ||
+                          (_fileNameInvalid && value.trim().isNotEmpty)) {
+                        _changeOptions(() => _fileNameInvalid = false);
+                      }
+                    },
+                  ),
+                  const SizedBox(height: SwSpace.s12),
                   Text(l10n.exportFormat, style: textTheme.labelLarge),
                   const SizedBox(height: SwSpace.s8),
                   SegmentedButton<ExportFormat>(
@@ -271,11 +288,8 @@ class _ExportSheetState extends ConsumerState<ExportSheet> {
                     selected: {_format},
                     onSelectionChanged: _busy
                         ? null
-                        : (selection) => setState(() {
-                            _format = selection.first;
-                            _result = null;
-                            _error = null;
-                          }),
+                        : (selection) =>
+                              _changeOptions(() => _format = selection.first),
                   ),
                   const SizedBox(height: SwSpace.s8),
                   Text(switch (_format) {
@@ -283,41 +297,49 @@ class _ExportSheetState extends ConsumerState<ExportSheet> {
                     ExportFormat.jpg => l10n.exportFormatJpgDesc,
                     ExportFormat.png => l10n.exportFormatPngDesc,
                   }, style: textTheme.bodySmall),
-                    const SizedBox(height: SwSpace.s16),
-                    Text(l10n.exportCompression, style: textTheme.labelLarge),
-                    const SizedBox(height: SwSpace.s8),
-                    SegmentedButton<ExportCompression>(
-                      key: const Key('export_compression_selector'),
-                      showSelectedIcon: false,
-                      segments: [
-                        ButtonSegment(
-                          value: ExportCompression.original,
-                          label: Text(l10n.exportCompressionOriginal),
-                        ),
-                        ButtonSegment(
-                          value: ExportCompression.balanced,
-                          label: Text(l10n.exportCompressionBalanced),
-                        ),
-                        ButtonSegment(
-                          value: ExportCompression.compact,
-                          label: Text(l10n.exportCompressionCompact),
-                        ),
-                      ],
-                      selected: {_compression},
-                      onSelectionChanged: _busy
-                          ? null
-                          : (selection) => setState(() {
-                              _compression = selection.first;
-                              _result = null;
-                              _error = null;
-                            }),
-                    ),
-                    const SizedBox(height: SwSpace.s8),
-                    Text(
-                      _compressionDescription(l10n),
-                      key: const Key('export_compression_desc'),
-                      style: textTheme.bodySmall,
-                    ),
+                  const SizedBox(height: SwSpace.s12),
+                  Text(l10n.exportCompression, style: textTheme.labelLarge),
+                  const SizedBox(height: SwSpace.s8),
+                  LayoutBuilder(
+                    builder: (context, bounds) {
+                      final labelSize = textTheme.labelLarge!.fontSize!;
+                      final size = MediaQuery.textScalerOf(context)
+                          .scale(labelSize);
+                      return SegmentedButton<ExportCompression>(
+                        key: const Key('export_compression_selector'),
+                        direction: bounds.maxWidth < 18 * size
+                            ? Axis.vertical
+                            : Axis.horizontal,
+                        showSelectedIcon: false,
+                        segments: [
+                          ButtonSegment(
+                            value: ExportCompression.original,
+                            label: Text(l10n.exportCompressionOriginal),
+                          ),
+                          ButtonSegment(
+                            value: ExportCompression.balanced,
+                            label: Text(l10n.exportCompressionBalanced),
+                          ),
+                          ButtonSegment(
+                            value: ExportCompression.compact,
+                            label: Text(l10n.exportCompressionCompact),
+                          ),
+                        ],
+                        selected: {_compression},
+                        onSelectionChanged: _busy
+                            ? null
+                            : (selection) => _changeOptions(
+                                () => _compression = selection.first,
+                              ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: SwSpace.s8),
+                  Text(
+                    _compressionDescription(l10n),
+                    key: const Key('export_compression_desc'),
+                    style: textTheme.bodySmall,
+                  ),
                   if (_format == ExportFormat.pdf) ...[
                     const SizedBox(height: SwSpace.s12),
                     SwitchListTile(
@@ -329,12 +351,14 @@ class _ExportSheetState extends ConsumerState<ExportSheet> {
                       onChanged: _busy
                           ? null
                           : (value) =>
-                                setState(() => _includeTextLayer = value),
+                                _changeOptions(() => _includeTextLayer = value),
                     ),
                     const SizedBox(height: SwSpace.s4),
                     DropdownButtonFormField<PdfPageSize>(
                       key: const Key('export_page_size_dropdown'),
                       initialValue: _pageSize,
+                      isExpanded: true,
+                      itemHeight: null,
                       decoration: InputDecoration(
                         labelText: l10n.exportPageSize,
                       ),
@@ -349,134 +373,205 @@ class _ExportSheetState extends ConsumerState<ExportSheet> {
                           ? null
                           : (value) {
                               if (value != null) {
-                                setState(() => _pageSize = value);
+                                _changeOptions(() => _pageSize = value);
                               }
                             },
                     ),
                   ],
-                  const SizedBox(height: SwSpace.s16),
-                  TextField(
-                    key: const Key('export_file_name_field'),
-                    controller: _fileNameController,
-                    enabled: !_busy,
-                    textInputAction: TextInputAction.done,
-                    decoration: InputDecoration(
-                      labelText: l10n.exportFileName,
-                      hintText: l10n.exportFileNameHint,
-                      errorText: _fileNameInvalid
-                          ? l10n.exportInvalidFileName
-                          : null,
-                    ),
-                    onChanged: (_) {
-                      if (_fileNameInvalid) {
-                        setState(() => _fileNameInvalid = false);
-                      }
-                    },
-                  ),
-                  if (progress != null) ...[
-                    const SizedBox(height: SwSpace.s16),
-                    LinearProgressIndicator(value: progress.fraction),
-                    const SizedBox(height: SwSpace.s8),
-                    Text(
-                      l10n.exportRecognising(
-                        progress.completed,
-                        progress.total,
-                      ),
-                      style: textTheme.bodySmall,
-                    ),
-                  ] else if (_busy) ...[
-                    const SizedBox(height: SwSpace.s16),
-                    const LinearProgressIndicator(),
-                    const SizedBox(height: SwSpace.s8),
-                    Text(l10n.exportWorking, style: textTheme.bodySmall),
-                  ],
-                  if (result != null) ...[
-                    const SizedBox(height: SwSpace.s16),
-                    Container(
-                      key: const Key('export_result_summary'),
-                      padding: const EdgeInsets.all(SwSpace.s12),
-                      decoration: BoxDecoration(
-                        color: c.accentContainer,
-                        borderRadius: BorderRadius.circular(SwRadius.md),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            LucideIcons.circleCheck,
-                            size: 18,
-                            color: c.accentOnContainer,
-                          ),
-                          const SizedBox(width: SwSpace.s8),
-                          Expanded(
-                            child: Text(
-                              l10n.exportResultSummary(
-                                result.pageCount,
-                                formatBytes(result.sizeBytes),
-                              ),
-                              style: textTheme.bodyMedium?.copyWith(
-                                color: c.accentOnContainer,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                  if (error != null) ...[
-                    const SizedBox(height: SwSpace.s16),
-                    Text(
-                      error is OcrModelsMissingException
-                          ? l10n.ocrNoModelsBody
-                          : l10n.exportFailed,
-                      key: const Key('export_error_text'),
-                      style: textTheme.bodySmall?.copyWith(
-                        color: c.statusDanger,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: SwSpace.s20),
-                  Wrap(
-                    alignment: WrapAlignment.end,
-                    spacing: SwSpace.s8,
-                    runSpacing: SwSpace.s8,
-                    children: [
-                      TextButton(
-                        onPressed: _busy
-                            ? null
-                            : () => Navigator.of(context).maybePop(),
-                        child: Text(l10n.commonCancel),
-                      ),
-                      if (!isPhone)
-                        OutlinedButton.icon(
-                          key: const Key('export_save_button'),
-                          onPressed: _busy
-                              ? null
-                              : () => _runExport(share: false),
-                          icon: const Icon(LucideIcons.save, size: 18),
-                          label: Text(l10n.exportSaveToFile),
-                        ),
-                      FilledButton.icon(
-                        key: const Key('export_share_button'),
-                        onPressed: _busy ? null : () => _runExport(share: true),
-                        icon: const Icon(LucideIcons.share2, size: 18),
-                        label: Text(l10n.exportShare),
-                      ),
-                    ],
-                  ),
                 ],
               ),
+            );
+            final canSave =
+                !usesMobileFilePicker ||
+                _format == ExportFormat.pdf ||
+                document.pages.length == 1;
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Flexible(child: options),
+                Divider(color: c.borderSubtle, height: SwSpace.s16),
+                _actions(l10n, canSave: canSave),
+              ],
             );
           },
         ),
       ),
     );
   }
+
+  Widget _status(AppLocalizations l10n) {
+    final c = context.sw;
+    final text = Theme.of(context).textTheme;
+    final result = _result;
+    final progress = _ocrProgress;
+    final Widget message;
+    if (_error != null) {
+      message = Text(
+        _error is OcrModelsMissingException
+            ? l10n.ocrNoModelsBody
+            : l10n.exportFailed,
+        key: const Key('export_error_text'),
+        style: text.bodyMedium?.copyWith(color: c.statusDanger),
+      );
+    } else if (result != null) {
+      final name = result.saved
+          ? result.file.workspace?.savedDisplayName
+          : null;
+      final style = text.bodyMedium?.copyWith(color: c.accentOnContainer);
+      message = Container(
+        key: const Key('export_result_summary'),
+        padding: const EdgeInsets.all(SwSpace.s12),
+        decoration: BoxDecoration(
+          color: c.accentContainer,
+          borderRadius: BorderRadius.circular(SwRadius.md),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              result.saved ? LucideIcons.circleCheck : LucideIcons.share2,
+              size: 18,
+              color: c.accentOnContainer,
+            ),
+            const SizedBox(width: SwSpace.s8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    [
+                      if (result.saved) l10n.exportSaved,
+                      l10n.exportResultSummary(
+                        result.file.pageCount,
+                        formatBytes(result.file.sizeBytes),
+                      ),
+                    ].join(' · '),
+                    style: style,
+                  ),
+                  if (name != null && name.isNotEmpty)
+                    Tooltip(
+                      message: name,
+                      child: Text(
+                        name,
+                        style: style,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    } else {
+      message = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          LinearProgressIndicator(value: progress?.fraction),
+          const SizedBox(height: SwSpace.s8),
+          Text(
+            progress == null
+                ? l10n.exportWorking
+                : l10n.exportRecognising(progress.completed, progress.total),
+            style: text.bodySmall,
+          ),
+        ],
+      );
+    }
+    return Semantics(liveRegion: true, child: message);
+  }
+
+  Widget _actions(AppLocalizations l10n, {required bool canSave}) {
+    final labelSize = Theme.of(context).textTheme.labelLarge!.fontSize!;
+    final scale = MediaQuery.textScalerOf(context).scale(labelSize);
+    final cancel = _busy ? null : () => Navigator.of(context).maybePop();
+    final share = _busy ? null : () => _runExport(share: true);
+    const padding = EdgeInsets.symmetric(horizontal: SwSpace.s8);
+    const target = Size(44, 44);
+    return LayoutBuilder(
+      builder: (context, box) {
+        // Keep the save label readable even if secondary actions need icons.
+        final compact = box.maxWidth < 18 * scale;
+        return Row(
+          spacing: SwSpace.s8,
+          children: [
+            if (compact)
+              IconButton(
+                tooltip: l10n.commonCancel,
+                style: IconButton.styleFrom(minimumSize: target),
+                onPressed: cancel,
+                icon: const Icon(LucideIcons.x),
+              )
+            else
+              TextButton(
+                onPressed: cancel,
+                style: TextButton.styleFrom(
+                  padding: padding,
+                  minimumSize: target,
+                ),
+                child: Text(l10n.commonCancel),
+              ),
+            Expanded(
+              child: FilledButton(
+                key: Key(
+                  canSave ? 'export_save_button' : 'export_share_button',
+                ),
+                style: FilledButton.styleFrom(padding: padding),
+                onPressed: canSave
+                    ? (_busy ? null : () => _runExport(share: false))
+                    : share,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (!compact) ...[
+                      Icon(
+                        canSave ? LucideIcons.save : LucideIcons.share2,
+                        size: 18,
+                      ),
+                      const SizedBox(width: SwSpace.s8),
+                    ],
+                    Flexible(
+                      child: Text(
+                        canSave ? l10n.exportSaveToFile : l10n.exportShare,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (canSave && compact)
+              IconButton(
+                key: const Key('export_share_button'),
+                tooltip: l10n.exportShare,
+                style: IconButton.styleFrom(minimumSize: target),
+                onPressed: share,
+                icon: const Icon(LucideIcons.share2),
+              )
+            else if (canSave)
+              TextButton.icon(
+                key: const Key('export_share_button'),
+                onPressed: share,
+                style: TextButton.styleFrom(
+                  padding: padding,
+                  minimumSize: target,
+                ),
+                icon: const Icon(LucideIcons.share2, size: 18),
+                label: Text(l10n.exportShare),
+              ),
+          ],
+        );
+      },
+    );
+  }
 }
 
 class _SheetHeader extends StatelessWidget {
-  const _SheetHeader({required this.title});
+  const _SheetHeader({required this.title, this.details});
 
   final String title;
+  final String? details;
 
   @override
   Widget build(BuildContext context) {
@@ -484,7 +579,15 @@ class _SheetHeader extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+          child: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: SwSpace.s12,
+            children: [
+              Text(title, style: Theme.of(context).textTheme.titleLarge),
+              if (details != null)
+                Text(details!, style: Theme.of(context).textTheme.bodySmall),
+            ],
+          ),
         ),
         IconButton(
           tooltip: l10n.commonClose,

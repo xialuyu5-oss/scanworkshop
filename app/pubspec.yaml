@@ -81,7 +81,6 @@ dev_dependencies:
 flutter:
   generate: true
   assets:
-    - assets/templates/
     # On-device OCR models, fetched by tools/fetch_models.py (not committed).
     - assets/models/ppocrv5/det/
     - assets/models/ppocrv5/rec/

@@ -1,6 +1,5 @@
-import 'dart:async';
-
 import 'package:camera/camera.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -35,19 +34,10 @@ List<ResolutionPreset> cameraResolutionFallbackChain(
 };
 
 /// Flash modes offered in the camera top bar.
-enum CaptureFlashMode {
-  off,
-  auto,
-  torch,
-}
+enum CaptureFlashMode { off, auto, torch }
 
 /// Categories of camera open errors surfaced to the user.
-enum CameraErrorKind {
-  permissionDenied,
-  noCamera,
-  inUse,
-  other,
-}
+enum CameraErrorKind { permissionDenied, noCamera, inUse, other }
 
 /// Exception thrown by [CameraBackend.open] when the camera cannot be started.
 class CameraAccessException implements Exception {
@@ -75,10 +65,27 @@ class CameraLumaFrame {
   final int height;
   final int rowStride;
   final int sensorOrientation;
+
+  /// The last scanline need not include trailing padding.
+  bool get hasVisiblePlane =>
+      width > 0 &&
+      height > 0 &&
+      rowStride >= width &&
+      luma.length >= width &&
+      height - 1 <= (luma.length - width) ~/ rowStride;
 }
 
 /// Callback receiving preview luma frames.
 typedef CameraLumaFrameCallback = void Function(CameraLumaFrame frame);
+
+/// Optional live exposure adjustment. Returns the applied EV, or null if the
+/// camera cannot adjust exposure in the requested direction.
+abstract interface class CameraExposureControl {
+  Future<double?> setExposure(double ev);
+}
+
+/// Each still is a new disposable camera file, not a borrowed input path.
+abstract interface class TemporaryStillSession implements CameraSession {}
 
 /// An open camera hardware session. Kept small so widget tests can supply a
 /// fake session without real camera hardware.
@@ -163,29 +170,27 @@ class PluginCameraBackend implements CameraBackend {
 
       try {
         await controller.initialize();
-        try {
-          await controller.lockCaptureOrientation(DeviceOrientation.portraitUp);
-        } on CameraException {
-          // Orientation locking is best-effort across devices.
-        }
         return _PluginCameraSession(controller);
       } on CameraException catch (e) {
-        unawaited(controller.dispose());
+        await _disposeFailedController(controller);
         final mapped = _mapException(e);
         if (mapped.kind != CameraErrorKind.other || i == presets.length - 1) {
           throw mapped;
         }
         lastError = mapped;
       } on PlatformException catch (e) {
-        unawaited(controller.dispose());
+        await _disposeFailedController(controller);
         final mapped = _mapPlatformException(e);
         if (mapped.kind != CameraErrorKind.other || i == presets.length - 1) {
           throw mapped;
         }
         lastError = mapped;
       } catch (e) {
-        unawaited(controller.dispose());
-        final mapped = CameraAccessException(CameraErrorKind.other, e.toString());
+        await _disposeFailedController(controller);
+        final mapped = CameraAccessException(
+          CameraErrorKind.other,
+          e.toString(),
+        );
         if (i == presets.length - 1) {
           throw mapped;
         }
@@ -217,6 +222,17 @@ class PluginCameraBackend implements CameraBackend {
     return CameraAccessException(CameraErrorKind.other, e.description);
   }
 
+  static Future<void> _disposeFailedController(
+    CameraController controller,
+  ) async {
+    try {
+      await controller.dispose();
+    } catch (_) {
+      // The plugin may rethrow its failed initialization while disposing.
+      // Preserve the original open error and its resolution fallback.
+    }
+  }
+
   static CameraAccessException _mapPlatformException(PlatformException e) {
     final code = e.code.toLowerCase();
     if (code.contains('denied') || code.contains('permission')) {
@@ -229,7 +245,8 @@ class PluginCameraBackend implements CameraBackend {
   }
 }
 
-class _PluginCameraSession implements CameraSession {
+class _PluginCameraSession
+    implements TemporaryStillSession, CameraExposureControl {
   _PluginCameraSession(this._controller);
 
   final CameraController _controller;
@@ -237,10 +254,25 @@ class _PluginCameraSession implements CameraSession {
   bool _disposed = false;
 
   @override
-  Size get previewSize => _controller.value.previewSize ?? const Size(1280, 720);
+  Size get previewSize =>
+      _controller.value.previewSize ?? const Size(1280, 720);
 
   @override
   int get sensorOrientation => _controller.description.sensorOrientation;
+
+  int _frameRotation() {
+    // AVFoundation delivers pixels rotated by its video output connection.
+    if (defaultTargetPlatform == TargetPlatform.iOS) return 0;
+    final deviceDegrees = switch (_controller.value.deviceOrientation) {
+      DeviceOrientation.portraitUp => 0,
+      DeviceOrientation.landscapeLeft => 90,
+      DeviceOrientation.portraitDown => 180,
+      DeviceOrientation.landscapeRight => 270,
+    };
+    final front =
+        _controller.description.lensDirection == CameraLensDirection.front;
+    return (sensorOrientation + (front ? deviceDegrees : -deviceDegrees)) % 360;
+  }
 
   @override
   Widget buildPreview(BuildContext context) {
@@ -258,13 +290,13 @@ class _PluginCameraSession implements CameraSession {
     await _controller.startImageStream((CameraImage image) {
       if (_disposed || image.planes.isEmpty) return;
       final plane = image.planes.first;
-      onFrame(
+      _activeCallback?.call(
         CameraLumaFrame(
           luma: plane.bytes,
           width: image.width,
           height: image.height,
           rowStride: plane.bytesPerRow,
-          sensorOrientation: sensorOrientation,
+          sensorOrientation: _frameRotation(),
         ),
       );
     });
@@ -279,6 +311,17 @@ class _PluginCameraSession implements CameraSession {
     } on CameraException {
       // Ignore stop errors if the camera is already tearing down.
     }
+  }
+
+  @override
+  Future<double?> setExposure(double ev) async {
+    if (_disposed) return null;
+    final min = await _controller.getMinExposureOffset();
+    final max = await _controller.getMaxExposureOffset();
+    if (_disposed || min == max) return null;
+    final target = ev.clamp(min, max).toDouble();
+    if (ev != 0 && target.sign != ev.sign) return null;
+    return _controller.setExposureOffset(target);
   }
 
   @override
